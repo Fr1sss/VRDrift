@@ -9,6 +9,7 @@ public sealed class DriftScore : MonoBehaviour
 
     private DriftDetector drift;
     private float score;
+    private int DisplayedScore => Mathf.FloorToInt(score + 0.5f);
 
     private void Awake()
     {
@@ -21,11 +22,22 @@ public sealed class DriftScore : MonoBehaviour
         if (!drift.IsDrifting)
             return;
 
-        int previousScore = Mathf.RoundToInt(score);
+        int previousScore = DisplayedScore;
         score += pointsPerSecond * (drift.DriftAngle / 45f) * Time.fixedDeltaTime;
 
-        int currentScore = Mathf.RoundToInt(score);
-        if (currentScore != previousScore)
-            Debug.Log($"Очки за дрифт: {currentScore}", this);
+        if (DisplayedScore != previousScore)
+            LogScore();
     }
+
+    // списываем очки при первом контакте с ограждением трассы
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (!isActiveAndEnabled || collision.collider.name != "Fence")
+            return;
+
+        score = Mathf.Max(0f, score - 5f);
+        LogScore();
+    }
+
+    private void LogScore() => Debug.Log($"Очки за дрифт: {DisplayedScore}", this);
 }
