@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
-using UnityEngine.XR;
 
 [DisallowMultipleComponent]
 [AddComponentMenu("VR Drift/Driver Camera")]
@@ -14,7 +12,6 @@ public sealed class DriverCamera : TrackedPoseDriver
 
     private Pose desktopPose;
     private bool headsetActive;
-    private readonly List<XRInputSubsystem> xrInputs = new();
 
     protected override void Awake()
     {
@@ -44,10 +41,6 @@ public sealed class DriverCamera : TrackedPoseDriver
         if (!headsetActive)
         {
             headsetActive = true;
-            SubsystemManager.GetSubsystems(xrInputs);
-            foreach (var input in xrInputs)
-                if (input.running)
-                    input.TrySetTrackingOriginMode(TrackingOriginModeFlags.Device);
             transform.SetLocalPositionAndRotation(seatPosition, Quaternion.identity);
         }
 

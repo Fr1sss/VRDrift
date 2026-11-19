@@ -27,16 +27,11 @@ public class CarController : MonoBehaviour
     [SerializeField, Min(0f), InspectorName("Замедление без газа")] private float coastBrakeTorque = 100f;
     [SerializeField, InspectorName("Ограничение скорости, км/ч")] private float speedLimitKmh = 80f;
 
-    [Header("Дрифт")]
-    [SerializeField, Min(0f), InspectorName("Минимальная скорость, км/ч")] private float minDriftSpeed = 20f;
-    [SerializeField, Range(0f, 90f), InspectorName("Минимальный угол, °")] private float minDriftAngle = 10f;
-    [SerializeField, Range(0f, 90f), InspectorName("Максимальный угол, °")] private float maxDriftAngle = 45f;
-
     private Rigidbody body;
     private InputActionMap driving;
 
-    public float DriftAngle { get; private set; }
-    public bool IsDrifting { get; private set; }
+    public bool AreWheelsGrounded => frontLeft.isGrounded && frontRight.isGrounded
+        && rearLeft.isGrounded && rearRight.isGrounded;
     public Vector3 DrivingInput { get; private set; }
     public bool InputReady { get; private set; }
     public WheelInput Wheel => wheel;
@@ -69,8 +64,6 @@ public class CarController : MonoBehaviour
         driving?.Disable();
         InputReady = false;
         DrivingInput = Vector3.zero;
-        IsDrifting = false;
-        DriftAngle = 0f;
         ApplyTorque(0f, 0f);
     }
 
@@ -81,7 +74,6 @@ public class CarController : MonoBehaviour
         DrivingInput = input;
         Vector3 velocity = body.linearVelocity;
         float speedKmh = velocity.magnitude * 3.6f;
-        UpdateDrift(velocity);
 
         // на скорости уменьшаем угол поворота колёс
         float steerFactor = Mathf.Lerp(1f, highSpeedSteerFactor, speedKmh / Mathf.Max(speedLimitKmh, 1f));
@@ -124,15 +116,4 @@ public class CarController : MonoBehaviour
         return driving?.enabled == true;
     }
 
-    // сравниваем направление кузова и движения в горизонтальной плоскости
-    private void UpdateDrift(Vector3 velocity)
-    {
-        velocity = Vector3.ProjectOnPlane(velocity, Vector3.up);
-        Vector3 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
-        DriftAngle = Vector3.Angle(heading, velocity);
-        IsDrifting = velocity.magnitude * 3.6f >= minDriftSpeed
-            && Vector3.Dot(heading, velocity) > 0f
-            && DriftAngle >= minDriftAngle && DriftAngle <= maxDriftAngle
-            && frontLeft.isGrounded && frontRight.isGrounded && rearLeft.isGrounded && rearRight.isGrounded;
-    }
 }
