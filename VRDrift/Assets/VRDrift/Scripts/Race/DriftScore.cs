@@ -9,7 +9,8 @@ public sealed class DriftScore : MonoBehaviour
 
     private DriftDetector drift;
     private float score;
-    private int DisplayedScore => Mathf.FloorToInt(score + 0.5f);
+    private int logNumber;
+    public int DisplayedScore => Mathf.FloorToInt(score + 0.5f);
 
     private void Awake()
     {
@@ -24,7 +25,6 @@ public sealed class DriftScore : MonoBehaviour
 
         int previousScore = DisplayedScore;
         score += pointsPerSecond * (drift.DriftAngle / 45f) * Time.fixedDeltaTime;
-
         if (DisplayedScore != previousScore)
             LogScore();
     }
@@ -39,5 +39,6 @@ public sealed class DriftScore : MonoBehaviour
         LogScore();
     }
 
-    private void LogScore() => Debug.Log($"Очки за дрифт: {DisplayedScore}", this);
+    // номер записи не даёт Console свернуть повторный счёт после штрафа
+    private void LogScore() => Debug.Log($"Очки за дрифт: {DisplayedScore} (#{++logNumber})", this);
 }
