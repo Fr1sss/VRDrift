@@ -6,14 +6,7 @@ public class CarControllerEditor : Editor
 {
     public override void OnInspectorGUI()
     {
-        serializedObject.Update();
-        DrawPropertiesExcluding(serializedObject, "frontLeftModel", "frontRightModel", "rearLeftModel", "rearRightModel");
-        EditorGUILayout.LabelField("Модели колёс", EditorStyles.boldLabel);
-        DrawWheelModel("frontLeftModel", "Переднее левое колесо");
-        DrawWheelModel("frontRightModel", "Переднее правое колесо");
-        DrawWheelModel("rearLeftModel", "Заднее левое колесо");
-        DrawWheelModel("rearRightModel", "Заднее правое колесо");
-        serializedObject.ApplyModifiedProperties();
+        DrawDefaultInspector();
         if (!Application.isPlaying || !serializedObject.FindProperty("useWheel").boolValue)
             return;
 
@@ -31,9 +24,6 @@ public class CarControllerEditor : Editor
     }
 
     public override bool RequiresConstantRepaint() => Application.isPlaying;
-
-    private void DrawWheelModel(string field, string label) =>
-        EditorGUILayout.PropertyField(serializedObject.FindProperty(field), new GUIContent(label));
 
     private static string Format(Vector3 value, string format) =>
         $"{value.x.ToString(format)} / {value.y.ToString(format)} / {value.z.ToString(format)}";
