@@ -339,6 +339,7 @@ GameObject:
   - component: {fileID: 271011962}
   - component: {fileID: 271011961}
   - component: {fileID: 271011960}
+  - component: {fileID: 271011963}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -464,6 +465,81 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &271011963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271011958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fc8c4c4215848a438d4cc5ca2bbe606, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DriverCamera
+  m_TrackingType: 0
+  m_UpdateType: 0
+  m_IgnoreTrackingState: 0
+  m_PositionInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: Position
+      m_Type: 0
+      m_ExpectedControlType: Vector3
+      m_Id: 9ae4627e-2620-4ac3-9634-27967e031939
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+      m_Priority: 0
+    m_Reference: {fileID: 0}
+  m_RotationInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: Rotation
+      m_Type: 0
+      m_ExpectedControlType: Quaternion
+      m_Id: 505e9125-8ffc-46cf-81fa-2b4e112c3e2d
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+      m_Priority: 0
+    m_Reference: {fileID: 0}
+  m_TrackingStateInput:
+    m_UseReference: 0
+    m_Action:
+      m_Name: Tracking State
+      m_Type: 0
+      m_ExpectedControlType: Integer
+      m_Id: 101a9a57-0a8c-48d9-9f3f-a2eeb68c49ce
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+      m_Priority: 0
+    m_Reference: {fileID: 0}
+  m_PositionAction:
+    m_Name: 
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: cbcd127d-de3e-47ae-8aaf-9872a85e5383
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  m_RotationAction:
+    m_Name: 
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: 3eb50a81-e00c-41de-8809-81b48bc8e9ff
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  seatPosition: {x: 0, y: 1.25, z: 0.2}
 --- !u!1 &428891122
 GameObject:
   m_ObjectHideFlags: 0
@@ -1181,6 +1257,7 @@ GameObject:
   - component: {fileID: 1451237088}
   - component: {fileID: 1451237087}
   - component: {fileID: 1451237086}
+  - component: {fileID: 1451237089}
   m_Layer: 0
   m_Name: Car
   m_TagString: Untagged
@@ -1207,6 +1284,17 @@ MonoBehaviour:
   steering: {fileID: 7834757218820721392, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   throttle: {fileID: -696440963515553551, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
+  useWheel: 0
+  wheel:
+    product: G29
+    steeringPath: 
+    throttlePath: 
+    brakePath: 
+    steeringRange: {x: -1, y: 0, z: 1}
+    throttleRange: {x: 1, y: 0}
+    brakeRange: {x: 1, y: 0}
+    steeringDeadZone: 0.02
+    pedalDeadZone: 0.03
   maxSteerAngle: 25
   steerSpeed: 67
   highSpeedSteerFactor: 0.18
@@ -1216,7 +1304,7 @@ MonoBehaviour:
   coastBrakeTorque: 140
   speedLimitKmh: 80
   minDriftSpeed: 8
-  minDriftAngle: 6.2
+  minDriftAngle: 4
   maxDriftAngle: 45
 --- !u!54 &1451237087
 Rigidbody:
@@ -1266,6 +1354,20 @@ Transform:
   - {fileID: 271011959}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1451237089
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1451237085}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d6fe784b64f7ea4ab418940d9b38e9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MotionFeedback
+  intensity: 0.25
+  smoothing: 0.05
 --- !u!1 &1565740720
 GameObject:
   m_ObjectHideFlags: 0
