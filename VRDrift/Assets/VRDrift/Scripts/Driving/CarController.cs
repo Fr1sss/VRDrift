@@ -5,89 +5,129 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(Rigidbody))]
 public class CarController : MonoBehaviour
 {
+    [Header("Колёса")]
     [SerializeField, InspectorName("Переднее левое колесо")] private WheelCollider frontLeft;
     [SerializeField, InspectorName("Переднее правое колесо")] private WheelCollider frontRight;
     [SerializeField, InspectorName("Заднее левое колесо")] private WheelCollider rearLeft;
     [SerializeField, InspectorName("Заднее правое колесо")] private WheelCollider rearRight;
-    [SerializeField, InspectorName("Руль")] private InputActionReference steering;
-    [SerializeField, InspectorName("Газ")] private InputActionReference throttle;
-    [SerializeField, InspectorName("Тормоз")] private InputActionReference brake;
+    [Header("Ввод")]
+    [SerializeField, InspectorName("Действие руля")] private InputActionReference steering;
+    [SerializeField, InspectorName("Действие газа")] private InputActionReference throttle;
+    [SerializeField, InspectorName("Действие тормоза")] private InputActionReference brake;
+    [SerializeField, InspectorName("Ввод с руля и педалей")] private bool useWheel;
+    [SerializeField, InspectorName("Калибровка руля и педалей")] private WheelInput wheel = new();
+    [Header("Управление")]
     [SerializeField, InspectorName("Максимальный угол поворота")] private float maxSteerAngle = 25f;
     [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steerSpeed = 60f;
     [SerializeField, Range(0.1f, 1f), InspectorName("Доля угла на максимальной скорости")] private float highSpeedSteerFactor = 0.35f;
     [FormerlySerializedAs("driveTorque")]
-    [SerializeField, InspectorName("Сила тяги вперед")] private float driveTorqueFD = 650f;
+    [SerializeField, InspectorName("Сила тяги вперёд")] private float driveTorqueFD = 650f;
     [SerializeField, InspectorName("Сила тяги назад")] private float driveTorqueBD = 650f;
     [SerializeField, InspectorName("Сила торможения")] private float brakeTorque = 1800f;
     [SerializeField, Min(0f), InspectorName("Замедление без газа")] private float coastBrakeTorque = 100f;
     [SerializeField, InspectorName("Ограничение скорости, км/ч")] private float speedLimitKmh = 80f;
 
+    [Header("Дрифт")]
+    [SerializeField, Min(0f), InspectorName("Минимальная скорость, км/ч")] private float minDriftSpeed = 20f;
+    [SerializeField, Range(0f, 90f), InspectorName("Минимальный угол, °")] private float minDriftAngle = 10f;
+    [SerializeField, Range(0f, 90f), InspectorName("Максимальный угол, °")] private float maxDriftAngle = 45f;
+
     private Rigidbody body;
-    [SerializeField, Min(0f)] private float minDriftSpeed = 20f;
-    [SerializeField, Range(0f, 90f)] private float minDriftAngle = 10f;
-    [SerializeField, Range(0f, 90f)] private float maxDriftAngle = 45f;
-    public float DriftAngle { get; private set; }
-    public bool IsDrifting { get; private set; }
     private InputActionMap driving;
 
-    // находим физическое тело и карту управления
+    public float DriftAngle { get; private set; }
+    public bool IsDrifting { get; private set; }
+    public Vector3 DrivingInput { get; private set; }
+    public bool InputReady { get; private set; }
+    public WheelInput Wheel => wheel;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
-        driving = steering.action.actionMap;
+        driving = steering?.action?.actionMap;
     }
 
-    private void OnEnable() => driving.Enable();
+    private void OnEnable()
+    {
+        driving?.Enable();
+        wheel.Reset();
+        InputSystem.onDeviceChange += OnDeviceChange;
+    }
+
+    private void OnValidate() => wheel.Reset();
+
+    private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (device == wheel.Device || !wheel.AxesAssigned && change is InputDeviceChange.Added or InputDeviceChange.Enabled)
+            wheel.Reset();
+    }
 
     // отключаем ввод и сбрасываем воздействие на колёса
     private void OnDisable()
     {
-        driving.Disable();
+        InputSystem.onDeviceChange -= OnDeviceChange;
+        driving?.Disable();
+        InputReady = false;
+        DrivingInput = Vector3.zero;
         IsDrifting = false;
         DriftAngle = 0f;
-        rearLeft.motorTorque = rearRight.motorTorque = 0f;
-        frontLeft.brakeTorque = frontRight.brakeTorque = 0f;
-        rearLeft.brakeTorque = rearRight.brakeTorque = 0f;
+        ApplyTorque(0f, 0f);
     }
 
     // считываем ввод и управляем колёсами
     private void FixedUpdate()
     {
-        float backward = brake.action.ReadValue<float>();
-        float forward = throttle.action.ReadValue<float>();
-        // без газа слегка тормозим колёса для плавного замедления
-        float braking = forward <= 0f && backward <= 0f ? coastBrakeTorque : 0f;
-        float speedKmh = body.linearVelocity.magnitude * 3.6f;
-        UpdateDrift();
-        // на скорости уменьшаем угол и плавно доворачиваем колёса
-        float steerFactor = Mathf.Lerp(1f, highSpeedSteerFactor, speedKmh / Mathf.Max(speedLimitKmh, 1f));
-        float targetAngle = steering.action.ReadValue<float>() * maxSteerAngle * steerFactor;
-        float angle = Mathf.MoveTowards(frontLeft.steerAngle, targetAngle, steerSpeed * Time.fixedDeltaTime);
-        float forwardSpeed = Vector3.Dot(body.linearVelocity, transform.forward);
-        float torque = forward * driveTorqueFD;
+        InputReady = ReadInput(out var input);
+        DrivingInput = input;
+        Vector3 velocity = body.linearVelocity;
+        float speedKmh = velocity.magnitude * 3.6f;
+        UpdateDrift(velocity);
 
-        // при движении вперёд S тормозит, после остановки включает задний ход
-        if (backward > 0f)
+        // на скорости уменьшаем угол поворота колёс
+        float steerFactor = Mathf.Lerp(1f, highSpeedSteerFactor, speedKmh / Mathf.Max(speedLimitKmh, 1f));
+        frontLeft.steerAngle = frontRight.steerAngle = Mathf.MoveTowards(
+            frontLeft.steerAngle, input.x * maxSteerAngle * steerFactor, steerSpeed * Time.fixedDeltaTime);
+
+        if (!InputReady)
         {
-            torque = 0f;
-            if (forwardSpeed > 0.1f)
-                braking = backward * brakeTorque;
-            else
-                torque = -backward * driveTorqueBD;
+            ApplyTorque(0f, brakeTorque);
+            return;
         }
 
-        if (speedKmh >= speedLimitKmh)
-            torque = 0f;
+        // тормоз имеет приоритет, клавиша S может включить задний ход
+        float torque = input.y * driveTorqueFD;
+        float braking = input.y > 0f ? 0f : coastBrakeTorque;
+        if (input.z > 0f)
+        {
+            bool reverse = !useWheel && Vector3.Dot(velocity, transform.forward) <= 0.1f;
+            torque = reverse ? -input.z * driveTorqueBD : 0f;
+            braking = reverse ? 0f : input.z * brakeTorque;
+        }
 
-        frontLeft.steerAngle = frontRight.steerAngle = angle;
+        ApplyTorque(speedKmh >= speedLimitKmh ? 0f : torque, braking);
+    }
+
+    private void ApplyTorque(float torque, float braking)
+    {
         rearLeft.motorTorque = rearRight.motorTorque = torque;
         frontLeft.brakeTorque = frontRight.brakeTorque = braking;
         rearLeft.brakeTorque = rearRight.brakeTorque = braking;
     }
-    // сравниваем направление кузова и движения в горизонтальной плоскости
-    private void UpdateDrift()
+
+    private bool ReadInput(out Vector3 input)
     {
-        Vector3 velocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
+        if (useWheel)
+            return wheel.TryRead(out input);
+
+        input = new Vector3(steering?.action?.ReadValue<float>() ?? 0f,
+            throttle?.action?.ReadValue<float>() ?? 0f, brake?.action?.ReadValue<float>() ?? 0f);
+        return driving?.enabled == true;
+    }
+
+    // сравниваем направление кузова и движения в горизонтальной плоскости
+    private void UpdateDrift(Vector3 velocity)
+    {
+        velocity = Vector3.ProjectOnPlane(velocity, Vector3.up);
         Vector3 heading = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
         DriftAngle = Vector3.Angle(heading, velocity);
         IsDrifting = velocity.magnitude * 3.6f >= minDriftSpeed
