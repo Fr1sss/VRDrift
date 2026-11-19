@@ -59,14 +59,17 @@ public sealed class MotionFeedback : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         float blend = 1f - Mathf.Exp(-dt / smoothing);
         Vector3 velocity = body.linearVelocity;
-        Vector3 local = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
+        Vector3 localAcceleration = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
         lastVelocity = velocity;
-        local.y = Mathf.Clamp(local.y, -20f, 20f);
-        acceleration = Vector3.Lerp(acceleration, local, blend);
-        yawRate = Mathf.Lerp(yawRate, transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg, blend);
+        localAcceleration.y = Mathf.Clamp(localAcceleration.y, -20f, 20f);
+        acceleration = Vector3.Lerp(acceleration, localAcceleration, blend);
+        float localYawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
+        yawRate = Mathf.Lerp(yawRate, localYawRate, blend);
 
         Vector3 angles = transform.eulerAngles;
-        sender.Data.Set(Mathf.DeltaAngle(0f, angles.x) * intensity, Mathf.DeltaAngle(0f, angles.z) * intensity,
+        float pitch = Mathf.DeltaAngle(0f, angles.x);
+        float roll = Mathf.DeltaAngle(0f, angles.z);
+        sender.Data.Set(pitch * intensity, roll * intensity,
             yawRate * intensity, acceleration.z * intensity, acceleration.x * intensity, acceleration.y * intensity);
     }
 
