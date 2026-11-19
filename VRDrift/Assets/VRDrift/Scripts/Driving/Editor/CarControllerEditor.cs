@@ -7,16 +7,10 @@ public class CarControllerEditor : Editor
     public override void OnInspectorGUI()
     {
         DrawDefaultInspector();
-        if (!Application.isPlaying)
+        if (!Application.isPlaying || !serializedObject.FindProperty("useWheel").boolValue)
             return;
 
-        // выводим только данные текущего заезда, параметры рисует Unity
         var car = (CarController)target;
-        EditorGUILayout.LabelField("Текущий угол", $"{car.DriftAngle:F1}°");
-        EditorGUILayout.LabelField("Состояние", car.IsDrifting ? "В дрифте" : "Вне дрифта");
-        if (!serializedObject.FindProperty("useWheel").boolValue)
-            return;
-
         var wheel = car.Wheel;
         EditorGUILayout.LabelField("Устройство", wheel.Device?.displayName ?? "Не найдено");
         EditorGUILayout.LabelField("Оси (руль / газ / тормоз)", Format(wheel.Raw, "F4"));
