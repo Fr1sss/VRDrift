@@ -10,6 +10,10 @@ public class CarController : MonoBehaviour
     [SerializeField, InspectorName("Переднее правое колесо")] private WheelCollider frontRight;
     [SerializeField, InspectorName("Заднее левое колесо")] private WheelCollider rearLeft;
     [SerializeField, InspectorName("Заднее правое колесо")] private WheelCollider rearRight;
+    [SerializeField] private Transform frontLeftModel;
+    [SerializeField] private Transform frontRightModel;
+    [SerializeField] private Transform rearLeftModel;
+    [SerializeField] private Transform rearRightModel;
     [Header("Ввод")]
     [SerializeField, InspectorName("Действие руля")] private InputActionReference steering;
     [SerializeField, InspectorName("Действие газа")] private InputActionReference throttle;
@@ -80,6 +84,24 @@ public class CarController : MonoBehaviour
             Drive(input.y, input.z, velocity, speedKmh);
         else
             ApplyTorque(0f, brakeTorque);
+    }
+
+    // переносим вращение, поворот и ход подвески на модели колёс
+    private void LateUpdate()
+    {
+        UpdateWheelModel(frontLeft, frontLeftModel);
+        UpdateWheelModel(frontRight, frontRightModel);
+        UpdateWheelModel(rearLeft, rearLeftModel);
+        UpdateWheelModel(rearRight, rearRightModel);
+    }
+
+    private static void UpdateWheelModel(WheelCollider wheel, Transform model)
+    {
+        if (wheel == null || model == null)
+            return;
+
+        wheel.GetWorldPose(out var position, out var rotation);
+        model.SetPositionAndRotation(position, rotation);
     }
 
     // на скорости уменьшаем угол поворота колёс
