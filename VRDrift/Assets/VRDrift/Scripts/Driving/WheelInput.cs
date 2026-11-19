@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 
 [Serializable]
 public sealed class WheelInput
@@ -16,17 +15,14 @@ public sealed class WheelInput
     [SerializeField, Range(0f, 0.25f), InspectorName("Мёртвая зона руля")] private float steeringDeadZone = 0.02f;
     [SerializeField, Range(0f, 0.25f), InspectorName("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
 
-    private AxisControl steering;
-    private AxisControl throttle;
-    private AxisControl brake;
+    private readonly WheelAxes axes = new();
     private bool needsBinding = true;
     private bool armed;
 
-    public InputDevice Device { get; private set; }
+    public InputDevice Device => axes.Device;
     public Vector3 Raw { get; private set; }
     public Vector3 Normalized { get; private set; }
-    public bool AxesAssigned => steering != null && throttle != null && brake != null
-        && steering != throttle && steering != brake && throttle != brake;
+    public bool AxesAssigned => axes.AxesAssigned;
 
     public bool CalibrationValid => IsFinite(steeringRange)
         && IsFinite(throttleRange) && IsFinite(brakeRange)
@@ -40,71 +36,45 @@ public sealed class WheelInput
         armed = false;
     }
 
-    // ищем три независимые оси на одном устройстве
-    private void Bind()
-    {
-        Device = null;
-        steering = throttle = brake = null;
-        string model = product?.Trim();
-        if (string.IsNullOrEmpty(model))
-            return;
-
-        foreach (var device in InputSystem.devices)
-        {
-            if (!device.enabled || device is Keyboard || device is Pointer)
-                continue;
-            if (device.description.product?.Contains(model, StringComparison.OrdinalIgnoreCase) != true
-                && !device.displayName.Contains(model, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            Device = device;
-            steering = FindAxis(device, steeringPath);
-            throttle = FindAxis(device, throttlePath);
-            brake = FindAxis(device, brakePath);
-            if (AxesAssigned)
-                return;
-        }
-    }
-
-    private static AxisControl FindAxis(InputDevice device, string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            return null;
-
-        var axis = device.TryGetChildControl<AxisControl>(path.Trim());
-        return axis is ButtonControl ? null : axis;
-    }
-
     // переводим реальные отсчёты в диапазоны руля −1…1 и педалей 0…1
     public bool TryRead(out Vector3 input)
     {
         if (needsBinding)
         {
             needsBinding = false;
-            Bind();
+            axes.Bind(product, steeringPath, throttlePath, brakePath);
         }
 
         input = Vector3.zero;
         Normalized = Vector3.zero;
-        Raw = ReadAxes();
+        Raw = axes.Read();
         if (!AxesAssigned || !CalibrationValid || !IsFinite(Raw) || !Device.added || !Device.enabled)
         {
             armed = false;
             return false;
         }
 
-        float left = Mathf.InverseLerp(steeringRange.y, steeringRange.x, Raw.x);
-        float right = Mathf.InverseLerp(steeringRange.y, steeringRange.z, Raw.x);
-        Normalized = new Vector3(ApplyDeadZone(right, steeringDeadZone) - ApplyDeadZone(left, steeringDeadZone),
-            ReadPedal(Raw.y, throttleRange), ReadPedal(Raw.z, brakeRange));
+        Normalized = new Vector3(
+            ReadSteering(Raw.x),
+            ReadPedal(Raw.y, throttleRange),
+            ReadPedal(Raw.z, brakeRange));
 
         // ждём отпускания обеих педалей после подключения или настройки
-        armed |= Normalized.y == 0f && Normalized.z == 0f;
-        input = armed ? Normalized : Vector3.zero;
-        return armed;
+        if (!armed && (Normalized.y != 0f || Normalized.z != 0f))
+            return false;
+
+        armed = true;
+        input = Normalized;
+        return true;
     }
 
-    private Vector3 ReadAxes() => new(steering?.ReadValue() ?? 0f, throttle?.ReadValue() ?? 0f, brake?.ReadValue() ?? 0f);
+    private float ReadSteering(float value)
+    {
+        float left = Mathf.InverseLerp(steeringRange.y, steeringRange.x, value);
+        float right = Mathf.InverseLerp(steeringRange.y, steeringRange.z, value);
+        return ApplyDeadZone(right, steeringDeadZone) - ApplyDeadZone(left, steeringDeadZone);
+    }
+
     private float ReadPedal(float value, Vector2 range) => ApplyDeadZone(Mathf.InverseLerp(range.x, range.y, value), pedalDeadZone);
     private static bool IsFinite(Vector3 value) => float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
     private static float ApplyDeadZone(float value, float deadZone) => Mathf.InverseLerp(deadZone, 1f, value);

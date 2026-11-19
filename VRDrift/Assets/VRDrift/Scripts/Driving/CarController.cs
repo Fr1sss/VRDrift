@@ -75,25 +75,31 @@ public class CarController : MonoBehaviour
         Vector3 velocity = body.linearVelocity;
         float speedKmh = velocity.magnitude * 3.6f;
 
-        // на скорости уменьшаем угол поворота колёс
+        Steer(input.x, speedKmh);
+        if (InputReady)
+            Drive(input.y, input.z, velocity, speedKmh);
+        else
+            ApplyTorque(0f, brakeTorque);
+    }
+
+    // на скорости уменьшаем угол поворота колёс
+    private void Steer(float steeringInput, float speedKmh)
+    {
         float steerFactor = Mathf.Lerp(1f, highSpeedSteerFactor, speedKmh / Mathf.Max(speedLimitKmh, 1f));
         frontLeft.steerAngle = frontRight.steerAngle = Mathf.MoveTowards(
-            frontLeft.steerAngle, input.x * maxSteerAngle * steerFactor, steerSpeed * Time.fixedDeltaTime);
+            frontLeft.steerAngle, steeringInput * maxSteerAngle * steerFactor, steerSpeed * Time.fixedDeltaTime);
+    }
 
-        if (!InputReady)
-        {
-            ApplyTorque(0f, brakeTorque);
-            return;
-        }
-
-        // тормоз имеет приоритет, клавиша S может включить задний ход
-        float torque = input.y * driveTorqueFD;
-        float braking = input.y > 0f ? 0f : coastBrakeTorque;
-        if (input.z > 0f)
+    // тормоз имеет приоритет, клавиша S может включить задний ход
+    private void Drive(float gas, float brakeInput, Vector3 velocity, float speedKmh)
+    {
+        float torque = gas * driveTorqueFD;
+        float braking = gas > 0f ? 0f : coastBrakeTorque;
+        if (brakeInput > 0f)
         {
             bool reverse = !useWheel && Vector3.Dot(velocity, transform.forward) <= 0.1f;
-            torque = reverse ? -input.z * driveTorqueBD : 0f;
-            braking = reverse ? 0f : input.z * brakeTorque;
+            torque = reverse ? -brakeInput * driveTorqueBD : 0f;
+            braking = reverse ? 0f : brakeInput * brakeTorque;
         }
 
         ApplyTorque(speedKmh >= speedLimitKmh ? 0f : torque, braking);
@@ -111,9 +117,9 @@ public class CarController : MonoBehaviour
         if (useWheel)
             return wheel.TryRead(out input);
 
-        input = new Vector3(steering?.action?.ReadValue<float>() ?? 0f,
-            throttle?.action?.ReadValue<float>() ?? 0f, brake?.action?.ReadValue<float>() ?? 0f);
+        input = new Vector3(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
         return driving?.enabled == true;
     }
 
+    private static float ReadAction(InputActionReference reference) => reference?.action?.ReadValue<float>() ?? 0f;
 }
