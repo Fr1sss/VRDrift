@@ -12,10 +12,7 @@ public sealed class DriftScore : MonoBehaviour
     private int logNumber;
     public int DisplayedScore => Mathf.FloorToInt(score + 0.5f);
 
-    private void Awake()
-    {
-        drift = GetComponent<DriftDetector>();
-    }
+    private void Awake() => drift = GetComponent<DriftDetector>();
 
     // начисляем очки по углу после обновления детектора на этом шаге физики
     private void FixedUpdate()
