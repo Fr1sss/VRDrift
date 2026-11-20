@@ -3,9 +3,9 @@ using UnityEngine;
 [DisallowMultipleComponent, RequireComponent(typeof(CarController), typeof(Rigidbody))]
 public sealed class DriftDetector : MonoBehaviour
 {
-    [SerializeField, Min(0f)] private float minDriftSpeed = 20f;
-    [SerializeField, Range(0f, 90f)] private float minDriftAngle = 10f;
-    [SerializeField, Range(0f, 90f)] private float maxDriftAngle = 45f;
+    [SerializeField, Min(0f), InspectorName("Минимальная скорость, км/ч")] private float minDriftSpeed = 20f;
+    [SerializeField, Range(0f, 90f), InspectorName("Минимальный угол, °")] private float minDriftAngle = 10f;
+    [SerializeField, Range(0f, 90f), InspectorName("Максимальный угол, °")] private float maxDriftAngle = 45f;
 
     private Rigidbody body;
     private CarController car;
@@ -19,7 +19,9 @@ public sealed class DriftDetector : MonoBehaviour
         car = GetComponent<CarController>();
     }
 
-    private void OnDisable()
+    private void OnDisable() => ClearDrift();
+
+    private void ClearDrift()
     {
         DriftAngle = 0f;
         IsDrifting = false;
@@ -30,8 +32,7 @@ public sealed class DriftDetector : MonoBehaviour
     {
         if (!car.isActiveAndEnabled)
         {
-            DriftAngle = 0f;
-            IsDrifting = false;
+            ClearDrift();
             return;
         }
 

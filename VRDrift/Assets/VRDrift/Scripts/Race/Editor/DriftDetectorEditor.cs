@@ -6,11 +6,7 @@ public sealed class DriftDetectorEditor : Editor
 {
     public override void OnInspectorGUI()
     {
-        serializedObject.Update();
-        Field("minDriftSpeed", "Минимальная скорость, км/ч");
-        Field("minDriftAngle", "Минимальный угол, °");
-        Field("maxDriftAngle", "Максимальный угол, °");
-        serializedObject.ApplyModifiedProperties();
+        DrawDefaultInspector();
 
         // показываем результат определения дрифта во время заезда
         if (Application.isPlaying)
@@ -22,7 +18,4 @@ public sealed class DriftDetectorEditor : Editor
     }
 
     public override bool RequiresConstantRepaint() => Application.isPlaying;
-
-    private void Field(string name, string label) =>
-        EditorGUILayout.PropertyField(serializedObject.FindProperty(name), new GUIContent(label));
 }

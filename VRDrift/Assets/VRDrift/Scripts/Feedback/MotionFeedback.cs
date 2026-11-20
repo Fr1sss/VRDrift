@@ -47,15 +47,13 @@ public sealed class MotionFeedback : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (CanSend)
-            SampleMotion();
-        else
+        if (!CanSend)
+        {
             ResetMotion();
-    }
+            return;
+        }
 
-    // берём локальные ускорения и скорость поворота из физики кузова
-    private void SampleMotion()
-    {
+        // берём локальные ускорения и скорость поворота из физики кузова
         float dt = Time.fixedDeltaTime;
         float blend = 1f - Mathf.Exp(-dt / smoothing);
         Vector3 velocity = body.linearVelocity;
