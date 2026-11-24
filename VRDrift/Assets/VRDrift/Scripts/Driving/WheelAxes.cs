@@ -8,6 +8,8 @@ internal sealed class WheelAxes
     private AxisControl steering;
     private AxisControl throttle;
     private AxisControl brake;
+    private AxisControl clutch;
+    public float Clutch => clutch == null ? 0f : 1f - clutch.ReadValue();
 
     public InputDevice Device { get; private set; }
     public bool AxesAssigned => steering != null && throttle != null && brake != null
@@ -17,7 +19,7 @@ internal sealed class WheelAxes
     public void Bind(string product, string steeringPath, string throttlePath, string brakePath)
     {
         Device = null;
-        steering = throttle = brake = null;
+        steering = throttle = brake = clutch = null;
         string model = product?.Trim();
         if (string.IsNullOrEmpty(model))
             return;
@@ -35,7 +37,11 @@ internal sealed class WheelAxes
             throttle = FindAxis(device, throttlePath);
             brake = FindAxis(device, brakePath);
             if (AxesAssigned)
+            {
+                if (device is G29Wheel)
+                    clutch = FindAxis(device, "clutchAxis");
                 return;
+            }
         }
     }
 
@@ -49,7 +55,7 @@ internal sealed class WheelAxes
     }
 
     public Vector3 Read() => new(
-        steering?.ReadValue() ?? 0f,
+        steering?.ReadUnprocessedValue() ?? 0f,
         throttle?.ReadValue() ?? 0f,
         brake?.ReadValue() ?? 0f);
 }

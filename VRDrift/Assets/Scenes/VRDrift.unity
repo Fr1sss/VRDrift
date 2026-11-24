@@ -1071,7 +1071,7 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 640622733}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
@@ -2133,12 +2133,12 @@ MonoBehaviour:
   steering: {fileID: 7834757218820721392, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   throttle: {fileID: -696440963515553551, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
-  useWheel: 0
+  useWheel: 1
   wheel:
     product: G29
-    steeringPath: 
-    throttlePath: 
-    brakePath: 
+    steeringPath: stick/x
+    throttlePath: throttleAxis
+    brakePath: brakeAxis
     steeringRange: {x: -1, y: 0, z: 1}
     throttleRange: {x: 1, y: 0}
     brakeRange: {x: 1, y: 0}
@@ -2211,7 +2211,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1451237085}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2d6fe784b64f7ea4ab418940d9b38e9e, type: 3}
   m_Name: 

@@ -22,6 +22,7 @@ public sealed class WheelInput
     public InputDevice Device => axes.Device;
     public Vector3 Raw { get; private set; }
     public Vector3 Normalized { get; private set; }
+    public float Clutch => ApplyDeadZone(axes.Clutch, pedalDeadZone);
     public bool AxesAssigned => axes.AxesAssigned;
 
     public bool CalibrationValid => IsFinite(steeringRange)

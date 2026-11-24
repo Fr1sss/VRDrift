@@ -11,7 +11,7 @@ public sealed class MotionFeedback : MonoBehaviour
     private CarController car;
     private Rigidbody body;
     private Vector3 lastVelocity, acceleration;
-    private float yawRate;
+    private Vector3 pose;
 
     private void Awake()
     {
@@ -61,14 +61,20 @@ public sealed class MotionFeedback : MonoBehaviour
         lastVelocity = velocity;
         localAcceleration.y = Mathf.Clamp(localAcceleration.y, -20f, 20f);
         acceleration = Vector3.Lerp(acceleration, localAcceleration, blend);
-        float localYawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
-        yawRate = Mathf.Lerp(yawRate, localYawRate, blend);
-
+        Vector3 localSpeed = transform.InverseTransformDirection(velocity);
+        float slip = Mathf.Atan2(localSpeed.x, Mathf.Max(0.1f, Mathf.Abs(localSpeed.z))) * Mathf.Rad2Deg;
         Vector3 angles = transform.eulerAngles;
-        float pitch = Mathf.DeltaAngle(0f, angles.x);
-        float roll = Mathf.DeltaAngle(0f, angles.z);
-        sender.Data.Set(pitch * intensity, roll * intensity,
-            yawRate * intensity, acceleration.z * intensity, acceleration.x * intensity, acceleration.y * intensity);
+        float pitch = Mathf.DeltaAngle(0f, angles.x) * 0.6f - acceleration.z * (6.5f / 9.81f);
+        float roll = Mathf.DeltaAngle(0f, angles.z) + acceleration.x * (7.5f / 9.81f);
+        float yaw = -slip * 0.85f * Mathf.Clamp01(localSpeed.magnitude / 3f);
+        float step = 70f * dt;
+        pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
+        pose.y = Mathf.MoveTowards(pose.y, Mathf.Clamp(yaw * intensity, -16f, 16f), step);
+        pose.z = Mathf.MoveTowards(pose.z, Mathf.Clamp(roll * intensity, -13f, 13f), step);
+
+        // формат Downhill: тангаж, рыскание, крен, затем мировая скорость XYZ
+        Vector3 speed = velocity * intensity;
+        sender.Data.Set(pose.x, pose.y, pose.z, speed.x, speed.y, speed.z);
     }
 
     // при паузе и потере управления отправляем нейтраль
@@ -76,7 +82,7 @@ public sealed class MotionFeedback : MonoBehaviour
     {
         lastVelocity = body.linearVelocity;
         acceleration = Vector3.zero;
-        yawRate = 0f;
+        pose = Vector3.zero;
         sender.Data.Reset();
     }
 
