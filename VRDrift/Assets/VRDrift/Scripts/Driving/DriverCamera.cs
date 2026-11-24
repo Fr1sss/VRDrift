@@ -15,6 +15,8 @@ public sealed class DriverCamera : TrackedPoseDriver
 
     protected override void Awake()
     {
+        // базовый метод отключает встроенное слежение Unity за камерой шлема
+        base.Awake();
         desktopPose = new Pose(transform.localPosition, transform.localRotation);
         positionInput = CreateHeadAction("centerEyePosition", "Vector3");
         rotationInput = CreateHeadAction("centerEyeRotation", "Quaternion");
@@ -52,5 +54,6 @@ public sealed class DriverCamera : TrackedPoseDriver
         positionInput.action?.Dispose();
         rotationInput.action?.Dispose();
         trackingStateInput.action?.Dispose();
+        base.OnDestroy();
     }
 }
