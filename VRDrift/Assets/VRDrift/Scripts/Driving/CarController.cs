@@ -93,7 +93,7 @@ public class CarController : MonoBehaviour
     // тормоз имеет приоритет, клавиша S может включить задний ход
     private void Drive(float gas, float brakeInput, Vector3 velocity, float speedKmh)
     {
-        float torque = gas * driveTorqueFD;
+        float torque = gas * driveTorqueFD * (useWheel ? 1f - wheel.Clutch : 1f);
         float braking = gas > 0f ? 0f : coastBrakeTorque;
         if (brakeInput > 0f)
         {
