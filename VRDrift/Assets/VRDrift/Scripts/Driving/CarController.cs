@@ -16,17 +16,10 @@ public class CarController : MonoBehaviour
     [SerializeField, InspectorName("Действие тормоза")] private InputActionReference brake;
     [SerializeField, InspectorName("Ввод с руля и педалей")] private bool useWheel;
     [SerializeField, InspectorName("Калибровка руля и педалей")] private WheelInput wheel = new();
-    [Header("Управление")]
-    [SerializeField, InspectorName("Максимальный угол поворота")] private float maxSteerAngle = 25f;
-    [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steerSpeed = 60f;
-    [SerializeField, Range(0.1f, 1f), InspectorName("Доля угла на максимальной скорости")] private float highSpeedSteerFactor = 0.35f;
+    [Header("Езда")]
     [FormerlySerializedAs("driveTorque")]
-    [SerializeField, InspectorName("Сила тяги вперёд")] private float driveTorqueFD = 650f;
-    [SerializeField, InspectorName("Сила тяги назад")] private float driveTorqueBD = 650f;
-    [SerializeField, InspectorName("Сила торможения")] private float brakeTorque = 1800f;
-    [SerializeField, Min(0f), InspectorName("Замедление без газа")] private float coastBrakeTorque = 100f;
-    [SerializeField, InspectorName("Ограничение скорости, км/ч")] private float speedLimitKmh = 80f;
-
+    [SerializeField, Min(0f), InspectorName("Тяга")] private float driveTorqueFD = 650f;
+    [SerializeField, Min(1f), InspectorName("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
     private Rigidbody body;
     private InputActionMap driving;
 
@@ -72,39 +65,26 @@ public class CarController : MonoBehaviour
     {
         InputReady = ReadInput(out var input);
         DrivingInput = input;
-        Vector3 velocity = body.linearVelocity;
-        float speedKmh = velocity.magnitude * 3.6f;
+        float speed = body.linearVelocity.magnitude * 3.6f;
 
-        Steer(input.x, speedKmh);
-        if (InputReady)
-            Drive(input.y, input.z, velocity, speedKmh);
-        else
-            ApplyTorque(0f, brakeTorque);
-    }
-
-    // на скорости уменьшаем угол поворота колёс
-    private void Steer(float steeringInput, float speedKmh)
-    {
-        float steerFactor = Mathf.Lerp(1f, highSpeedSteerFactor, speedKmh / Mathf.Max(speedLimitKmh, 1f));
+        // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
+        float angle = input.x * Mathf.Lerp(25f, 4.5f, speed / speedLimitKmh);
         frontLeft.steerAngle = frontRight.steerAngle = Mathf.MoveTowards(
-            frontLeft.steerAngle, steeringInput * maxSteerAngle * steerFactor, steerSpeed * Time.fixedDeltaTime);
-    }
+            frontLeft.steerAngle, angle, 67f * Time.fixedDeltaTime);
 
-    // тормоз имеет приоритет, клавиша S может включить задний ход
-    private void Drive(float gas, float brakeInput, Vector3 velocity, float speedKmh)
-    {
-        float torque = gas * driveTorqueFD * (useWheel ? 1f - wheel.Clutch : 1f);
-        float braking = gas > 0f ? 0f : coastBrakeTorque;
-        if (brakeInput > 0f)
+        // при потере ввода тормозим; задний ход доступен только с клавиатуры
+        float gas = input.y * (useWheel ? 1f - wheel.Clutch : 1f);
+        float braking = gas > 0f ? 0f : 140f;
+        if (input.z > 0f)
         {
-            bool reverse = !useWheel && Vector3.Dot(velocity, transform.forward) <= 0.1f;
-            torque = reverse ? -brakeInput * driveTorqueBD : 0f;
-            braking = reverse ? 0f : brakeInput * brakeTorque;
+            bool reverse = !useWheel && Vector3.Dot(body.linearVelocity, transform.forward) <= 0.1f;
+            gas = reverse ? -input.z : 0f;
+            braking = reverse ? 0f : input.z * 1800f;
         }
 
-        ApplyTorque(speedKmh >= speedLimitKmh ? 0f : torque, braking);
+        ApplyTorque(InputReady && speed < speedLimitKmh ? gas * driveTorqueFD : 0f,
+            InputReady ? braking : 1800f);
     }
-
     private void ApplyTorque(float torque, float braking)
     {
         rearLeft.motorTorque = rearRight.motorTorque = torque;
