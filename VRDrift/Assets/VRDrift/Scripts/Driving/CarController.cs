@@ -25,7 +25,6 @@ public class CarController : MonoBehaviour
 
     public bool AreWheelsGrounded => frontLeft.isGrounded && frontRight.isGrounded
         && rearLeft.isGrounded && rearRight.isGrounded;
-    public Vector3 DrivingInput { get; private set; }
     public bool InputReady { get; private set; }
     public WheelInput Wheel => wheel;
 
@@ -56,7 +55,6 @@ public class CarController : MonoBehaviour
         InputSystem.onDeviceChange -= OnDeviceChange;
         driving?.Disable();
         InputReady = false;
-        DrivingInput = Vector3.zero;
         ApplyTorque(0f, 0f);
     }
 
@@ -64,7 +62,6 @@ public class CarController : MonoBehaviour
     private void FixedUpdate()
     {
         InputReady = ReadInput(out var input);
-        DrivingInput = input;
         float speed = body.linearVelocity.magnitude * 3.6f;
 
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой

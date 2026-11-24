@@ -3,12 +3,10 @@ using UnityEngine;
 [DisallowMultipleComponent, RequireComponent(typeof(CarController), typeof(Rigidbody))]
 public sealed class DriftDetector : MonoBehaviour
 {
-    [SerializeField, Range(0f, 45f), InspectorName("Угол начала заноса, °")] private float minDriftAngle = 4f;
     private Rigidbody body;
     private CarController car;
-
     public float DriftAngle { get; private set; }
-    public bool IsDrifting { get; private set; }
+    public bool IsDrifting => DriftAngle > 0f;
 
     private void Awake()
     {
@@ -16,19 +14,14 @@ public sealed class DriftDetector : MonoBehaviour
         car = GetComponent<CarController>();
     }
 
-    private void OnDisable()
-    {
-        DriftAngle = 0f;
-        IsDrifting = false;
-    }
+    private void OnDisable() => DriftAngle = 0f;
 
-    // угол между движением и носом машины; задний ход и разворот не дают очков
+    // считаем боковой угол только при движении вперёд по земле
     private void FixedUpdate()
     {
         Vector3 local = transform.InverseTransformDirection(body.linearVelocity);
-        var motion = new Vector2(local.x, local.z);
-        DriftAngle = car.isActiveAndEnabled ? Vector2.Angle(Vector2.up, motion) : 0f;
-        IsDrifting = car.isActiveAndEnabled && car.AreWheelsGrounded && motion.magnitude * 3.6f >= 8f
-            && DriftAngle >= minDriftAngle && DriftAngle <= 45f;
+        float angle = Mathf.Atan2(Mathf.Abs(local.x), local.z) * Mathf.Rad2Deg;
+        DriftAngle = car.isActiveAndEnabled && car.AreWheelsGrounded && local.z >= 8f / 3.6f
+            && angle >= 4f && angle <= 45f ? angle : 0f;
     }
 }

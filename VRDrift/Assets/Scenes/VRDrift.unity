@@ -1702,7 +1702,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 556504101}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
@@ -1713,7 +1713,7 @@ RectTransform:
   - {fileID: 1555091981}
   - {fileID: 607959201}
   - {fileID: 1419937034}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1679580575}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -2410,13 +2410,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 674237461}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1392453365}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1679580575}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -2953,7 +2953,7 @@ RectTransform:
   - {fileID: 699878825}
   - {fileID: 131637326}
   - {fileID: 83082916}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1679580575}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -4264,7 +4264,7 @@ MonoBehaviour:
   steering: {fileID: 7834757218820721392, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   throttle: {fileID: -696440963515553551, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
-  useWheel: 1
+  useWheel: 0
   wheel:
     product: G29
     steeringPath: stick/x
@@ -4275,13 +4275,7 @@ MonoBehaviour:
     brakeRange: {x: 1, y: 0}
     steeringDeadZone: 0.02
     pedalDeadZone: 0.03
-  maxSteerAngle: 25
-  steerSpeed: 67
-  highSpeedSteerFactor: 0.18
   driveTorqueFD: 650
-  driveTorqueBD: 650
-  brakeTorque: 1800
-  coastBrakeTorque: 140
   speedLimitKmh: 80
 --- !u!54 &1451237087
 Rigidbody:
@@ -4361,9 +4355,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d0af737657a8d74b90cae31533f7641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DriftDetector
-  minDriftSpeed: 8
-  minDriftAngle: 4
-  maxDriftAngle: 45
 --- !u!114 &1451237091
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4378,11 +4369,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarAudio
   engine: {fileID: 853140378}
   tires: {fileID: 899179252}
-  maxSpeed: 80
-  minPitch: 0.8
-  maxPitch: 1.5
-  tireVolume: 0.5
-  changeSpeed: 2
 --- !u!114 &1451237092
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4396,7 +4382,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CollisionSound
   impact: {fileID: 334313710}
-  minSpeed: 2
 --- !u!114 &1451237093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4409,7 +4394,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef579ba7630668149a92ccb80b157c6f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DriftScore
-  pointsPerSecond: 12
 --- !u!1 &1502614250
 GameObject:
   m_ObjectHideFlags: 0
@@ -4640,6 +4624,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 1679580576}
+        m_TargetAssemblyTypeName: RaceMenu, Assembly-CSharp
+        m_MethodName: ApplyVolume
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!224 &1555091981
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4810,7 +4806,10 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 674237465}
+  - {fileID: 556504105}
+  - {fileID: 811505939}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1679580576
@@ -4826,7 +4825,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceMenu
   effects: {fileID: 754126554}
-  soundtrack: {fileID: 640622735}
+  music: {fileID: 1555091980}
+  raceHud: {fileID: 674237464}
 --- !u!64 &1695673074
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -5423,7 +5423,4 @@ SceneRoots:
   - {fileID: 1451237088}
   - {fileID: 1357395658}
   - {fileID: 640622736}
-  - {fileID: 811505939}
-  - {fileID: 556504105}
   - {fileID: 1679580575}
-  - {fileID: 674237465}
