@@ -43,6 +43,12 @@ internal sealed class WheelAxes
                 return;
             }
         }
+
+        // руль найден, но заданных осей на нём нет: подсказываем фактическую раскладку
+        if (Device != null)
+            Debug.LogWarning($"Руль {Device.displayName} (layout {Device.layout}) найден, но оси "
+                + $"«{steeringPath}», «{throttlePath}», «{brakePath}» не найдены. Проверь пути в Input Debugger; "
+                + "для раскладки Logitech G29 переключатель на руле должен стоять в положении PS3.");
     }
 
     private static AxisControl FindAxis(InputDevice device, string path)

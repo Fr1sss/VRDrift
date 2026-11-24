@@ -672,6 +672,17 @@
                 },
                 {
                     "name": "",
+                    "id": "a1078921-d914-426f-afcb-ed957b384449",
+                    "path": "<G29Wheel>/hatSwitch",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Navigate",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "fb8277d4-c5cd-4663-9dc7-ee3f0b506d90",
                     "path": "<Gamepad>/dpad",
                     "interactions": "",

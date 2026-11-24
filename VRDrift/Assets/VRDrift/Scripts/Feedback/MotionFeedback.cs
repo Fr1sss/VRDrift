@@ -37,7 +37,8 @@ public sealed class MotionFeedback : MonoBehaviour
         sender.Stop();
     }
 
-    private bool CanSend => car.InputReady && Application.isFocused && Time.timeScale > 0f;
+    // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
+    private bool CanSend => car.InputReady && Time.timeScale > 0f;
 
     private void Update()
     {
@@ -84,12 +85,6 @@ public sealed class MotionFeedback : MonoBehaviour
         acceleration = Vector3.zero;
         pose = Vector3.zero;
         sender.Data.Reset();
-    }
-
-    private void OnApplicationFocus(bool focused)
-    {
-        if (!focused)
-            ResetMotion();
     }
 
     private void OnApplicationPause(bool paused)
