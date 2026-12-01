@@ -4264,7 +4264,7 @@ MonoBehaviour:
   steering: {fileID: 7834757218820721392, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   throttle: {fileID: -696440963515553551, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
-  useWheel: 0
+  useWheel: 1
   wheel:
     product: G29
     steeringPath: stick/x
