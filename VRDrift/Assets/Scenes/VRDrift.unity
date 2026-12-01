@@ -229,7 +229,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!81 &27902723
 AudioListener:
   m_ObjectHideFlags: 0
@@ -237,7 +237,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 27902722}
-  m_Enabled: 1
+  m_Enabled: 0
 --- !u!20 &27902724
 Camera:
   m_ObjectHideFlags: 0
@@ -281,7 +281,7 @@ Camera:
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
-  m_TargetEye: 3
+  m_TargetEye: 0
   m_HDR: 1
   m_AllowMSAA: 1
   m_AllowDynamicResolution: 0
@@ -297,12 +297,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 27902722}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0.023990564, y: 0.024040665, z: -0.0005764607, w: 0.9994229}
+  m_LocalPosition: {x: -0.36599994, y: 1.086, z: -0.2980004}
+  m_LocalScale: {x: 0.99999976, y: 1, z: 0.99999976}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1451237088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &27902726
 MonoBehaviour:
@@ -522,7 +522,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &103428641
 Transform:
   m_ObjectHideFlags: 0
@@ -1682,7 +1682,7 @@ Canvas:
   m_Enabled: 1
   serializedVersion: 3
   m_RenderMode: 1
-  m_Camera: {fileID: 271011962}
+  m_Camera: {fileID: 27902724}
   m_PlaneDistance: 0.052
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -2033,6 +2033,7 @@ GameObject:
   - component: {fileID: 640622736}
   - component: {fileID: 640622735}
   - component: {fileID: 640622734}
+  - component: {fileID: 640622737}
   m_Layer: 0
   m_Name: Background Music
   m_TagString: Untagged
@@ -2167,6 +2168,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &640622737
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 640622733}
+  m_Enabled: 1
 --- !u!1 &657244229
 GameObject:
   m_ObjectHideFlags: 0
@@ -2390,7 +2399,7 @@ Canvas:
   m_Enabled: 1
   serializedVersion: 3
   m_RenderMode: 1
-  m_Camera: {fileID: 271011962}
+  m_Camera: {fileID: 27902724}
   m_PlaneDistance: 0.052
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -2924,7 +2933,7 @@ Canvas:
   m_Enabled: 1
   serializedVersion: 3
   m_RenderMode: 1
-  m_Camera: {fileID: 271011962}
+  m_Camera: {fileID: 27902724}
   m_PlaneDistance: 0.052
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -4264,16 +4273,8 @@ MonoBehaviour:
   steering: {fileID: 7834757218820721392, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   throttle: {fileID: -696440963515553551, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
-  useWheel: 0
+  useWheel: 1
   wheel:
-    product: G29
-    steeringPath: stick/x
-    throttlePath: throttleAxis
-    brakePath: brakeAxis
-    steeringRange: {x: -1, y: 0, z: 1}
-    throttleRange: {x: 1, y: 0}
-    brakeRange: {x: 1, y: 0}
-    steeringDeadZone: 0.02
     pedalDeadZone: 0.03
   driveTorqueFD: 650
   speedLimitKmh: 80
@@ -4327,6 +4328,7 @@ Transform:
   - {fileID: 899179253}
   - {fileID: 334313711}
   - {fileID: 830238104}
+  - {fileID: 27902725}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1451237089
@@ -4741,6 +4743,7 @@ GameObject:
   - component: {fileID: 1679580574}
   - component: {fileID: 1679580573}
   - component: {fileID: 1679580576}
+  - component: {fileID: 1679580577}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -4827,6 +4830,20 @@ MonoBehaviour:
   effects: {fileID: 754126554}
   music: {fileID: 1555091980}
   raceHud: {fileID: 674237464}
+--- !u!114 &1679580577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1679580572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc6833f01a2d4f1d869a974ae0e519f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MozaMenuInput
+  backButton: {fileID: 873036881}
+  finishButton: {fileID: 1392453366}
 --- !u!64 &1695673074
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -5418,7 +5435,6 @@ CanvasRenderer:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 27902725}
   - {fileID: 556613754}
   - {fileID: 1451237088}
   - {fileID: 1357395658}

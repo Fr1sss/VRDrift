@@ -12,7 +12,16 @@ public sealed class MotionFeedback : MonoBehaviour
     private CarController car;
     private Rigidbody body;
     private Vector3 lastVelocity, acceleration;
-    private Vector3 pose;
+    [SerializeField, Range(0f, 1f), InspectorName("Сила тактильных эффектов")] private float tactileGain = 0.5f;
+    private Vector3 pose, impact;
+
+    // передаём короткий толчок в направлении удара
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (!CanSend || collision.contactCount == 0) return;
+        Vector3 impulse = transform.InverseTransformDirection(collision.impulse) / body.mass;
+        impact = Vector3.ClampMagnitude(new Vector3(-impulse.z, 0f, impulse.x), 4f);
+    }
     private bool applicationPaused;
 
     private void Awake()
@@ -61,15 +70,13 @@ public sealed class MotionFeedback : MonoBehaviour
         if (intensity <= 0f)
             return "Нейтраль — интенсивность 0";
         if (car.InputReady)
-            return car.UsesWheel ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
+            return car.UsesWheel && car.Wheel.Connected ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
         if (!car.isActiveAndEnabled || !car.UsesWheel)
             return "Нейтраль — ввод не готов";
 
         var wheel = car.Wheel;
-        if (wheel.Device == null || !wheel.Device.added || !wheel.Device.enabled)
-            return "Нейтраль — руль не найден";
-        if (!wheel.AxesAssigned || !wheel.CalibrationValid)
-            return "Нейтраль — проверь оси и калибровку руля";
+        if (!wheel.Connected)
+            return wheel.Status;
         return "Нейтраль — проверь ввод, отпусти педали";
     }
 
@@ -95,6 +102,11 @@ public sealed class MotionFeedback : MonoBehaviour
         float pitch = Mathf.DeltaAngle(0f, angles.x) * 0.6f - acceleration.z * (6.5f / 9.81f);
         float roll = Mathf.DeltaAngle(0f, angles.z) + acceleration.x * (7.5f / 9.81f);
         float yaw = -slip * 0.85f * Mathf.Clamp01(localSpeed.magnitude / 3f);
+        // добавляем вибрацию при боковом скольжении и плавно гасим удар
+        float slide = car.AreWheelsGrounded ? Mathf.InverseLerp(1f, 5f, Mathf.Abs(localSpeed.x)) : 0f;
+        roll += tactileGain * (impact.z + slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f));
+        pitch += tactileGain * impact.x;
+        impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
         float step = 70f * dt;
         pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
         pose.y = Mathf.MoveTowards(pose.y, Mathf.Clamp(yaw * intensity, -16f, 16f), step);
@@ -110,7 +122,7 @@ public sealed class MotionFeedback : MonoBehaviour
     {
         lastVelocity = body.linearVelocity;
         acceleration = Vector3.zero;
-        pose = Vector3.zero;
+        pose = impact = Vector3.zero;
         sender.Data.Reset();
     }
 

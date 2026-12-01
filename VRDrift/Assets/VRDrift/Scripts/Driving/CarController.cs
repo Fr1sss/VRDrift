@@ -20,6 +20,8 @@ public class CarController : MonoBehaviour
     [FormerlySerializedAs("driveTorque")]
     [SerializeField, Min(0f), InspectorName("Тяга")] private float driveTorqueFD = 650f;
     [SerializeField, Min(1f), InspectorName("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
+    [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
+    private bool reversing, wheelWasConnected;
     private Rigidbody body;
     private InputActionMap driving;
 
@@ -38,22 +40,37 @@ public class CarController : MonoBehaviour
     private void OnEnable()
     {
         driving?.Enable();
-        wheel.Reset();
+        wheel.Bind();
         InputSystem.onDeviceChange += OnDeviceChange;
+    }
+
+    private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        if (device is Keyboard or Mouse) return;
+        ResetDrive();
+        wheel.Bind();
+    }
+
+    private void Update()
+    {
+        if (useWheel && Time.timeScale == 0f)
+            wheel.Calibrate();
     }
 
     private void OnValidate() => wheel.Reset();
 
-    private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    private void ResetDrive()
     {
-        if (device == wheel.Device || !wheel.AxesAssigned && change is InputDeviceChange.Added or InputDeviceChange.Enabled)
-            wheel.Reset();
+        reversing = false;
+        wheel.Reset();
+        InputReady = false;
     }
 
     // отключаем ввод и сбрасываем воздействие на колёса
     private void OnDisable()
     {
         InputSystem.onDeviceChange -= OnDeviceChange;
+        ResetDrive();
         driving?.Disable();
         InputReady = false;
         ApplyTorque(0f, 0f);
@@ -68,14 +85,16 @@ public class CarController : MonoBehaviour
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
         float angle = input.x * Mathf.Lerp(25f, 4.5f, speed / speedLimitKmh);
         frontLeft.steerAngle = frontRight.steerAngle = Mathf.MoveTowards(
-            frontLeft.steerAngle, angle, 67f * Time.fixedDeltaTime);
+            frontLeft.steerAngle, angle, steeringSpeed * Time.fixedDeltaTime);
 
-        // при потере ввода тормозим; задний ход доступен только с клавиатуры
-        float gas = input.y * (useWheel ? 1f - wheel.Clutch : 1f);
+        // удержание тормоза после остановки включает заднюю тягу
+        float gas = input.y;
+        if (input.z <= 0f || !InputReady) reversing = false;
         float braking = gas > 0f ? 0f : 140f;
         if (input.z > 0f)
         {
-            bool reverse = !useWheel && Vector3.Dot(body.linearVelocity, transform.forward) <= 0.1f;
+            reversing |= Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).sqrMagnitude <= 0.01f;
+            bool reverse = reversing && input.y == 0f;
             gas = reverse ? -input.z : 0f;
             braking = reverse ? 0f : input.z * 1800f;
         }
@@ -83,6 +102,18 @@ public class CarController : MonoBehaviour
         ApplyTorque(InputReady && speed < speedLimitKmh ? gas * driveTorqueFD : 0f,
             InputReady ? braking : 1800f);
     }
+    private void OnGUI()
+    {
+        if (useWheel && Time.timeScale == 0f)
+            GUI.Box(new Rect(8, Screen.height - 40, 460, 32), wheel.CalibrationHint);
+
+        string device = useWheel && wheel.Connected ? wheel.Status : "Клавиатура · " + wheel.Status;
+        Vector3 axes = useWheel && wheel.Connected ? wheel.Normalized
+            : new Vector3(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
+        GUI.Box(new Rect(Screen.width - 322, 8, 314, 55),
+            $"{device} · {(reversing ? "R" : "D")}\nРуль {axes.x:F2}    Газ {axes.y:F2}    Тормоз {axes.z:F2}");
+    }
+
     private void ApplyTorque(float torque, float braking)
     {
         rearLeft.motorTorque = rearRight.motorTorque = torque;
@@ -93,8 +124,13 @@ public class CarController : MonoBehaviour
     private bool ReadInput(out Vector3 input)
     {
         if (useWheel)
-            return wheel.TryRead(out input);
-
+        {
+            bool ready = wheel.TryRead(out input);
+            bool connected = wheel.Connected;
+            if (connected != wheelWasConnected) reversing = false;
+            wheelWasConnected = connected;
+            if (connected) return ready;
+        }
         input = new Vector3(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
         return driving?.enabled == true;
     }
