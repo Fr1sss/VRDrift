@@ -26,6 +26,7 @@ public class CarController : MonoBehaviour
     public bool AreWheelsGrounded => frontLeft.isGrounded && frontRight.isGrounded
         && rearLeft.isGrounded && rearRight.isGrounded;
     public bool InputReady { get; private set; }
+    public bool UsesWheel => useWheel;
     public WheelInput Wheel => wheel;
 
     private void Awake()

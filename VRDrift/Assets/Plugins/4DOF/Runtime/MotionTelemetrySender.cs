@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
 using System.Threading;
 
@@ -27,20 +28,41 @@ namespace _4DOF
         public MotionTelemetryData Data { get; } = new MotionTelemetryData();
 
         /// <summary>Идёт ли отправка.</summary>
-        public bool IsSending => _thread != null;
+        public bool IsSending => _thread?.IsAlive == true;
 
+        private readonly ManualResetEventSlim _stop = new ManualResetEventSlim(true);
+        private readonly object _statusLock = new object();
+        private readonly double[] _lastChannels = new double[MotionTelemetryData.ChannelCount];
         private Thread _thread;
-        private volatile bool _running;
+        private long _writes;
+        private long _lastWrite;
+        private string _error;
+
+        // возвращаем снимок последней успешной записи и состояние отправителя
+        public (long Writes, double Age, string Error) ReadStatus(double[] channels)
+        {
+            lock (_statusLock)
+            {
+                Array.Copy(_lastChannels, channels, MotionTelemetryData.ChannelCount);
+                double age = (Stopwatch.GetTimestamp() - _lastWrite) / (double)Stopwatch.Frequency;
+                return (_writes, age, _error);
+            }
+        }
 
         /// <summary>Запускает фоновую отправку. Повторный вызов ничего не делает.</summary>
         public void Start()
         {
-            if (_thread != null)
+            if (IsSending)
             {
                 return;
             }
 
-            _running = true;
+            lock (_statusLock)
+            {
+                _writes = 0;
+                _error = null;
+            }
+            _stop.Reset();
             _thread = new Thread(Loop) { IsBackground = true, Name = "4DOF telemetry sender" };
             _thread.Start();
         }
@@ -51,14 +73,8 @@ namespace _4DOF
         /// </summary>
         public void Stop()
         {
-            if (_thread == null)
-            {
-                return;
-            }
-
-            _running = false;
-            _thread.Join(SendIntervalMs * 10);
-            _thread = null;
+            _stop.Set();
+            _thread?.Join(SendIntervalMs * 10);
         }
 
         public void Dispose() => Stop();
@@ -66,21 +82,51 @@ namespace _4DOF
         private void Loop()
         {
             var buffer = new double[MotionTelemetryData.ChannelCount];
+            while (!_stop.IsSet)
+            {
+                try
+                {
+                    WriteTelemetry(buffer);
+                }
+                catch (Exception error)
+                {
+                    // показываем причину сбоя и даём Windows время освободить канал
+                    lock (_statusLock)
+                        _error = $"{error.GetType().Name}: {error.Message}";
+                    _stop.Wait(1000);
+                }
+            }
+        }
+
+        private void WriteTelemetry(double[] buffer)
+        {
             var size = sizeof(double) * MotionTelemetryData.ChannelCount;
 
             using var file = MemoryMappedFile.CreateOrOpen(MapName, size);
             using var accessor = file.CreateViewAccessor(0, size);
 
-            while (_running)
+            while (!_stop.IsSet)
             {
                 Data.CopyTo(buffer);
-                accessor.WriteArray(0, buffer, 0, buffer.Length);
-                Thread.Sleep(SendIntervalMs);
+                Write(accessor, buffer);
+                _stop.Wait(SendIntervalMs);
             }
 
             Array.Clear(buffer, 0, buffer.Length);
-            accessor.WriteArray(0, buffer, 0, buffer.Length);
+            Write(accessor, buffer);
             accessor.Flush();
+        }
+
+        private void Write(MemoryMappedViewAccessor accessor, double[] buffer)
+        {
+            accessor.WriteArray(0, buffer, 0, buffer.Length);
+            lock (_statusLock)
+            {
+                Array.Copy(buffer, _lastChannels, buffer.Length);
+                _lastWrite = Stopwatch.GetTimestamp();
+                _writes++;
+                _error = null;
+            }
         }
     }
 }

@@ -8,10 +8,12 @@ public sealed class MotionFeedback : MonoBehaviour
 
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
     private readonly _4DOF.MotionTelemetrySender sender = new();
+    private readonly MotionDiagnostics diagnostics = new();
     private CarController car;
     private Rigidbody body;
     private Vector3 lastVelocity, acceleration;
     private Vector3 pose;
+    private bool applicationPaused;
 
     private void Awake()
     {
@@ -35,15 +37,40 @@ public sealed class MotionFeedback : MonoBehaviour
 #endif
         ResetMotion();
         sender.Stop();
+        Debug.Log("[4DOF] Отправитель остановлен.");
     }
 
     // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
-    private bool CanSend => car.InputReady && Time.timeScale > 0f;
+    private bool CanSend => car.InputReady && Time.timeScale > 0f && !applicationPaused;
 
     private void Update()
     {
         if (!CanSend)
             ResetMotion();
+
+        diagnostics.Refresh(sender, GetMotionStatus());
+    }
+
+    private void OnGUI() => diagnostics.Draw();
+
+    // объясняем причину нейтрального сигнала даже когда меню остановило физику
+    private string GetMotionStatus()
+    {
+        if (applicationPaused || Time.timeScale <= 0f)
+            return "Нейтраль — игра на паузе или в меню";
+        if (intensity <= 0f)
+            return "Нейтраль — интенсивность 0";
+        if (car.InputReady)
+            return car.UsesWheel ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
+        if (!car.isActiveAndEnabled || !car.UsesWheel)
+            return "Нейтраль — ввод не готов";
+
+        var wheel = car.Wheel;
+        if (wheel.Device == null || !wheel.Device.added || !wheel.Device.enabled)
+            return "Нейтраль — руль не найден";
+        if (!wheel.AxesAssigned || !wheel.CalibrationValid)
+            return "Нейтраль — проверь оси и калибровку руля";
+        return "Нейтраль — проверь ввод, отпусти педали";
     }
 
     private void FixedUpdate()
@@ -89,6 +116,7 @@ public sealed class MotionFeedback : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
+        applicationPaused = paused;
         if (paused)
             ResetMotion();
     }
