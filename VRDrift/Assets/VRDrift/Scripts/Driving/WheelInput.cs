@@ -7,10 +7,10 @@ using UnityEngine.InputSystem.Controls;
 [Serializable]
 public sealed class WheelInput
 {
-    [SerializeField, Range(0f, 1f), InspectorName("Чувствительность MOZA")]
+    [SerializeField, Range(0f, 1f), InspectorLabel("Чувствительность руля")]
     [Tooltip("Насколько сильнее передние колёса реагируют на поворот руля около центра.")]
     private float steeringResponse = 0.75f;
-    [SerializeField, Range(0f, 0.25f), InspectorName("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
+    [SerializeField, Range(0f, 0.25f), InspectorLabel("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
 
     private const string BindingKey = "MOZA.Axis.";
     private static readonly string[] prompts = {
@@ -26,7 +26,7 @@ public sealed class WheelInput
     private readonly Vector2[] ranges = new Vector2[3];
     private int step = -1;
     private float steeringCenter;
-    private bool armed, configured, wasConnected;
+    private bool armed, configured;
 
     public Vector3 Normalized { get; private set; }
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
@@ -39,7 +39,7 @@ public sealed class WheelInput
     private static Vector3 SdkAxes => Vector3.zero;
 #endif
 
-    public bool Connected => configured ? Available(bound[0]) && Available(bound[1]) && Available(bound[2])
+    public bool Connected => configured ? IsBound(0) && IsBound(1) && IsBound(2)
         : SdkConnected;
     public string Status => Connected ? (configured ? "MOZA · привязки Windows" : "MOZA · SDK")
         : configured ? "MOZA · оси не найдены" : "MOZA · " + SdkStatus;
@@ -52,7 +52,7 @@ public sealed class WheelInput
     {
         Reset();
         configured = PlayerPrefs.HasKey(BindingKey + "0");
-        steeringCenter = PlayerPrefs.GetFloat(BindingKey + (configured ? "center" : "sdkCenter"), configured ? PlayerPrefs.GetFloat(BindingKey + "0.rest") : 0f);
+        steeringCenter = PlayerPrefs.GetFloat(CenterKey, configured ? PlayerPrefs.GetFloat(BindingKey + "0.rest") : 0f);
         if (!configured) return;
 
         for (int i = 0; i < bound.Length; i++)
@@ -85,7 +85,7 @@ public sealed class WheelInput
         if (keyboard.f7Key.wasPressedThisFrame && step < 0 && Connected)
         {
             steeringCenter = configured ? bound[0].ReadUnprocessedValue() : SdkAxes.x;
-            PlayerPrefs.SetFloat(BindingKey + (configured ? "center" : "sdkCenter"), steeringCenter);
+            PlayerPrefs.SetFloat(CenterKey, steeringCenter);
             PlayerPrefs.Save();
         }
         if (step < 0) return;
@@ -123,15 +123,16 @@ public sealed class WheelInput
     public bool TryRead(out Vector3 input)
     {
         input = Vector3.zero;
-        bool connected = Connected;
-        if (!connected || !wasConnected) Reset();
-        wasConnected = connected;
-        if (!connected) return false;
+        if (!Connected)
+        {
+            Reset();
+            return false;
+        }
 
         Vector3 axes = configured
             ? new Vector3(ReadAxis(0), ReadAxis(1), ReadAxis(2))
             : SdkAxes;
-        float center = configured ? (steeringCenter - ranges[0].x) / (ranges[0].y - ranges[0].x) : steeringCenter;
+        float center = configured ? Normalize(0, steeringCenter) : steeringCenter;
         float steering = axes.x >= center ? Mathf.InverseLerp(center, 1f, axes.x)
             : -Mathf.InverseLerp(center, -1f, axes.x);
         // усиливаем небольшие повороты, сохраняя центр и упоры
@@ -146,11 +147,10 @@ public sealed class WheelInput
         return armed;
     }
 
-    private float ReadAxis(int i)
-    {
-        var range = ranges[i];
-        return (bound[i].ReadUnprocessedValue() - range.x) / (range.y - range.x);
-    }
+    private string CenterKey => BindingKey + (configured ? "center" : "sdkCenter");
+    private bool IsBound(int i) => Available(bound[i]) && ranges[i].x != ranges[i].y;
+    private float ReadAxis(int i) => Normalize(i, bound[i].ReadUnprocessedValue());
+    private float Normalize(int i, float value) => (value - ranges[i].x) / (ranges[i].y - ranges[i].x);
 
     private static bool Available(AxisControl axis) => axis != null && axis.device.added && axis.device.enabled;
 }

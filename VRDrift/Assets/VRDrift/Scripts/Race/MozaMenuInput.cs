@@ -5,19 +5,19 @@ using UnityEngine.UI;
 using MOZA;
 #endif
 
-[RequireComponent(typeof(EventSystem)), DefaultExecutionOrder(-100)]
+// обрабатываем руль после опроса MOZA и до штатного EventSystem
+[RequireComponent(typeof(EventSystem)), DefaultExecutionOrder(-1100)]
 public sealed class MozaMenuInput : MonoBehaviour
 {
-    [SerializeField, InspectorName("Кнопка «Назад»")] private Button backButton;
-    [SerializeField, InspectorName("Кнопка завершения заезда")] private Button finishButton;
-    [SerializeField, Range(0.01f, 0.25f), InspectorName("Шаг громкости с руля")] private float volumeStep = 0.05f;
+    [SerializeField, InspectorLabel("Кнопка «Назад»")] private Button backButton;
+    [SerializeField, InspectorLabel("Кнопка завершения заезда")] private Button finishButton;
+    [SerializeField, Range(0.01f, 0.25f), InspectorLabel("Шаг громкости с руля")] private float volumeStep = 0.05f;
 
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
     private EventSystem events;
     private AxisEventData move;
-    private BaseEventData submit;
     private MoveDirection heldDirection = MoveDirection.None;
-    private Slider repeatingSlider;
+    private Slider volumeSlider;
     private float nextVolumeStep;
     private bool restoreNavigation;
 
@@ -25,93 +25,73 @@ public sealed class MozaMenuInput : MonoBehaviour
     {
         events = GetComponent<EventSystem>();
         move = new AxisEventData(events);
-        submit = new BaseEventData(events);
     }
 
-    // передаём нажатия через штатную навигацию Unity UI
     private void Update()
     {
-        if (!MozaWheelInput.IsConnected || !events.isActiveAndEnabled)
+        if (!MozaWheelInput.IsConnected)
         {
             heldDirection = MoveDirection.None;
             return;
         }
 
-        var held = ReadDirection(true);
-        var direction = held != MoveDirection.None ? held : ReadDirection(false);
-        bool firstPress = heldDirection == MoveDirection.None;
-        bool released = !firstPress && held == MoveDirection.None;
-        if (firstPress || released)
-        {
-            heldDirection = held;
-            repeatingSlider = null;
-        }
+        var held = ReadDirection(false);
+        var direction = held != MoveDirection.None ? held : ReadDirection(true);
+        bool newPress = direction != MoveDirection.None && direction != heldDirection;
+        heldDirection = held;
 
-        bool back = Pressed(MozaButton.B, MozaButton.LeftPaddle);
         bool start = MozaWheelInput.GetButtonDown(MozaButton.Start);
-        bool confirm = start || Pressed(MozaButton.A, MozaButton.RightPaddle);
-        // на кадрах ввода MOZA штатный модуль продолжает обрабатывать указатель
-        if (direction != MoveDirection.None || released || back || confirm)
-        {
-            restoreNavigation = events.sendNavigationEvents;
-            events.sendNavigationEvents = false;
-        }
+        bool confirm = start || MozaWheelInput.GetButtonDown(MozaButton.A) || MozaWheelInput.GetButtonDown(MozaButton.RightPaddle);
+        bool back = MozaWheelInput.GetButtonDown(MozaButton.B) || MozaWheelInput.GetButtonDown(MozaButton.LeftPaddle);
+        if (direction == MoveDirection.None && !confirm && !back) return;
 
-        if (back && Available(backButton))
-        {
-            Activate(backButton.gameObject);
-            return;
-        }
-
+        // на этих кадрах штатный модуль обрабатывает указатель, а навигацию ведёт руль
+        restoreNavigation = events.sendNavigationEvents;
+        events.sendNavigationEvents = false;
+        bool settingsOpen = Available(backButton);
         if (Time.timeScale > 0f)
         {
-            if (start && Available(finishButton)) Activate(finishButton.gameObject);
+            if (start && Available(finishButton)) finishButton.onClick.Invoke();
+            return;
+        }
+        if (back && settingsOpen)
+        {
+            backButton.onClick.Invoke();
             return;
         }
 
-        if (direction == MoveDirection.None && !confirm)
-            return;
-
-        var selected = events.currentSelectedGameObject;
-        if (!selected || !Available(selected.GetComponent<Selectable>()))
+        var selected = events.currentSelectedGameObject?.GetComponent<Selectable>();
+        if (!Available(selected))
         {
-            selected = Available(backButton) ? backButton.gameObject : events.firstSelectedGameObject;
-            if (!selected || !Available(selected.GetComponent<Selectable>()))
-                return;
-            events.SetSelectedGameObject(selected);
+            selected = settingsOpen ? backButton : events.firstSelectedGameObject?.GetComponent<Selectable>();
+            if (!Available(selected)) return;
+            selected.Select();
         }
-
-        if (confirm)
-            Activate(selected);
-        else if (selected.TryGetComponent(out Slider slider) && direction is MoveDirection.Left or MoveDirection.Right)
+        if (confirm && selected is Button button) button.onClick.Invoke();
+        else if (selected is Slider slider && direction is MoveDirection.Left or MoveDirection.Right)
         {
-            // удержание повторяется только на выбранном ползунке и работает на паузе
-            if (!firstPress && (held != heldDirection || repeatingSlider != slider || Time.unscaledTime < nextVolumeStep))
-                return;
+            // удержание меняет громкость даже при остановленной физике
+            if (!newPress && (slider != volumeSlider || Time.unscaledTime < nextVolumeStep)) return;
             slider.normalizedValue += direction == MoveDirection.Right ? volumeStep : -volumeStep;
-            repeatingSlider = slider;
-            nextVolumeStep = Time.unscaledTime + (firstPress ? 0.4f : 0.12f);
+            volumeSlider = slider;
+            nextVolumeStep = Time.unscaledTime + (newPress ? 0.4f : 0.12f);
         }
-        else if (firstPress)
+        else if (newPress)
         {
-            // в главном меню кнопки стоят в ряд, в настройках — в столбец
-            if (!Available(backButton))
-                direction = direction switch
-                {
-                    MoveDirection.Up => MoveDirection.Left,
-                    MoveDirection.Down => MoveDirection.Right,
-                    _ => direction
-                };
             move.Reset();
-            move.moveDir = direction;
-            ExecuteEvents.Execute(selected, move, ExecuteEvents.moveHandler);
+            move.moveDir = (settingsOpen, direction) switch
+            {
+                (false, MoveDirection.Up) => MoveDirection.Left,
+                (false, MoveDirection.Down) => MoveDirection.Right,
+                _ => direction
+            };
+            selected.OnMove(move);
         }
     }
 
     private void LateUpdate()
     {
-        if (restoreNavigation)
-            events.sendNavigationEvents = true;
+        if (restoreNavigation) events.sendNavigationEvents = true;
         restoreNavigation = false;
     }
 
@@ -121,26 +101,19 @@ public sealed class MozaMenuInput : MonoBehaviour
         heldDirection = MoveDirection.None;
     }
 
-    private void Activate(GameObject button)
-    {
-        submit.Reset();
-        ExecuteEvents.Execute(button, submit, ExecuteEvents.submitHandler);
-    }
-
     private static bool Available(Selectable control) => control && control.isActiveAndEnabled && control.IsInteractable();
 
-    private static bool Pressed(MozaButton left, MozaButton right, bool held = false) => held
-        ? MozaWheelInput.GetButton(left) || MozaWheelInput.GetButton(right)
-        : MozaWheelInput.GetButtonDown(left) || MozaWheelInput.GetButtonDown(right);
-
-    private static MoveDirection ReadDirection(bool held)
+    private static MoveDirection ReadDirection(bool down)
     {
-        if (Pressed(MozaButton.DpadUp, MozaButton.RightDpadUp, held)) return MoveDirection.Up;
-        if (Pressed(MozaButton.DpadDown, MozaButton.RightDpadDown, held)) return MoveDirection.Down;
-        if (Pressed(MozaButton.DpadLeft, MozaButton.RightDpadLeft, held)) return MoveDirection.Left;
-        if (Pressed(MozaButton.DpadRight, MozaButton.RightDpadRight, held)) return MoveDirection.Right;
+        if (ReadButton(MozaButton.DpadUp, MozaButton.RightDpadUp, down)) return MoveDirection.Up;
+        if (ReadButton(MozaButton.DpadDown, MozaButton.RightDpadDown, down)) return MoveDirection.Down;
+        if (ReadButton(MozaButton.DpadLeft, MozaButton.RightDpadLeft, down)) return MoveDirection.Left;
+        if (ReadButton(MozaButton.DpadRight, MozaButton.RightDpadRight, down)) return MoveDirection.Right;
         return MoveDirection.None;
     }
+
+    private static bool ReadButton(MozaButton left, MozaButton right, bool down) => down
+        ? MozaWheelInput.GetButtonDown(left) || MozaWheelInput.GetButtonDown(right)
+        : MozaWheelInput.GetButton(left) || MozaWheelInput.GetButton(right);
 #endif
 }
-

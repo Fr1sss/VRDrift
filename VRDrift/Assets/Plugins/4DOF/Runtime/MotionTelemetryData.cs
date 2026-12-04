@@ -59,18 +59,14 @@ namespace _4DOF
         public void Reset()
         {
             lock (_lock)
-            {
                 System.Array.Clear(_values, 0, ChannelCount);
-            }
         }
 
         /// <summary>Копирует каналы в буфер в порядке, который ожидает X-DOF.</summary>
         public void CopyTo(double[] buffer)
         {
             lock (_lock)
-            {
                 System.Array.Copy(_values, buffer, ChannelCount);
-            }
         }
 
         public override string ToString()
@@ -85,17 +81,13 @@ namespace _4DOF
         private float Get(int index)
         {
             lock (_lock)
-            {
                 return (float)_values[index];
-            }
         }
 
         private void Set(int index, float value)
         {
             lock (_lock)
-            {
                 _values[index] = value;
-            }
         }
     }
 }

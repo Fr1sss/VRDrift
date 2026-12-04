@@ -1,12 +1,8 @@
-#region
-
 using UnityEngine;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.Utilities;
 using UnityEngine.Scripting;
-
-#endregion
 
 namespace LogitechG29.Runtime
 {
@@ -24,35 +20,16 @@ namespace LogitechG29.Runtime
          InputControl(name = "hatSwitch/left", displayName = "Hat Left", layout = "DiscreteButton", format = "BIT",
              bit = 0, sizeInBits = 4, parameters = "minValue=5,maxValue=7"),
          InputControl(name = "hatSwitch/down", displayName = "Hat Down", layout = "DiscreteButton", format = "BIT",
-             bit = 0, sizeInBits = 4, parameters = "minValue=3,maxValue=5"), InputControl(name = "southButton",
-             layout = "Button", offset = 1, bit = 4, usages = new[]
-             {
-                 "PrimaryAction",
-                 "Submit"
-             }, aliases = new[]
-             {
-                 "a",
-                 "cross"
-             }, displayName = "South Button", shortDisplayName = "A"), InputControl(name = "westButton",
-             layout = "Button", offset = 1, bit = 5, usage = "SecondaryAction", aliases = new[]
-             {
-                 "x",
-                 "square"
-             }, displayName = "West Button", shortDisplayName = "X"), InputControl(name = "eastButton",
-             layout = "Button", offset = 1, bit = 6, usages = new[]
-             {
-                 "Back",
-                 "Cancel"
-             }, aliases = new[]
-             {
-                 "b",
-                 "circle"
-             }, displayName = "East Button", shortDisplayName = "B"), InputControl(name = "northButton",
-             layout = "Button", offset = 1, bit = 7, aliases = new[]
-             {
-                 "y",
-                 "triangle"
-             }, displayName = "North Button", shortDisplayName = "Y")]
+             bit = 0, sizeInBits = 4, parameters = "minValue=3,maxValue=5"),
+         InputControl(name = "southButton", layout = "Button", offset = 1, bit = 4,
+             usages = new[] { "PrimaryAction", "Submit" }, aliases = new[] { "a", "cross" },
+             displayName = "South Button", shortDisplayName = "A"),
+         InputControl(name = "westButton", layout = "Button", offset = 1, bit = 5,
+             usage = "SecondaryAction", aliases = new[] { "x", "square" }, displayName = "West Button", shortDisplayName = "X"),
+         InputControl(name = "eastButton", layout = "Button", offset = 1, bit = 6,
+             usages = new[] { "Back", "Cancel" }, aliases = new[] { "b", "circle" }, displayName = "East Button", shortDisplayName = "B"),
+         InputControl(name = "northButton", layout = "Button", offset = 1, bit = 7,
+             aliases = new[] { "y", "triangle" }, displayName = "North Button", shortDisplayName = "Y")]
         public int MainButtons;
 
         [InputControl(name = "rightShiftButton", displayName = "Right Shift Button", layout = "Button",
@@ -94,9 +71,6 @@ namespace LogitechG29.Runtime
          InputControl(name = "homeButton", displayName = "Home Button", layout = "Button", shortDisplayName = "◈",
              offset = 4, bit = 4)]
         public bool Minus;
-
-        //[InputControl(name = "steeringAxis", displayName = "Steering Axis", layout = "Axis", shortDisplayName = "steering", offset = 5/*, parameters = "normalize,normalizeMin=-1,normalizeMax=1,normalizeZero=0,clamp,clampMin=-1,clampMax=1"*/, processors = "axisDeadzone", defaultState = short.MaxValue)]
-        //public short steering;
 
         [InputControl(name = "stick", displayName = "Stick", layout = "Stick", format = "VEC2",
             usage = "Primary2DMotion", processors = "stickDeadzone", offset = 5, sizeInBits = 40)]

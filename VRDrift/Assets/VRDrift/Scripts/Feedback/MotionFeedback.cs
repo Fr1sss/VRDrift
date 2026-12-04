@@ -1,23 +1,25 @@
 using UnityEngine;
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+using _4DOF;
+#endif
 
 [DisallowMultipleComponent, RequireComponent(typeof(CarController)), DefaultExecutionOrder(10)]
 public sealed class MotionFeedback : MonoBehaviour
 {
-    [SerializeField, Range(0f, 1f), InspectorName("Интенсивность")] private float intensity = 0.25f;
-    [SerializeField, Min(0.01f), InspectorName("Сглаживание, с")] private float smoothing = 0.05f;
-    [SerializeField, Min(0f), InspectorName("Наклон при разгоне и торможении, град/G")] private float pitchPerG = 32f;
-    [SerializeField, Min(0f), InspectorName("Крен в повороте, град/G")] private float rollPerG = 14f;
-    [SerializeField, Min(0f), InspectorName("Наклон от продольного удара, град на м/с")] private float impactPitch = 14f;
-    [SerializeField, Min(0f), InspectorName("Крен от бокового удара, град на м/с")] private float impactRoll = 18f;
+    [SerializeField, Range(0f, 1f), InspectorLabel("Интенсивность")] private float intensity = 0.25f;
+    [SerializeField, Min(0.01f), InspectorLabel("Сглаживание, с")] private float smoothing = 0.05f;
+    [SerializeField, Min(0f), InspectorLabel("Разгон / торможение, °/g")] private float pitchPerG = 32f;
+    [SerializeField, Min(0f), InspectorLabel("Крен в повороте, град/G")] private float rollPerG = 14f;
+    [SerializeField, Min(0f), InspectorLabel("Лобовой удар, °/(м/с)")] private float impactPitch = 14f;
+    [SerializeField, Min(0f), InspectorLabel("Боковой удар, °/(м/с)")] private float impactRoll = 18f;
+    [SerializeField, Range(0f, 1f), InspectorLabel("Сила тактильных эффектов")] private float tactileGain = 0.5f;
 
-#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
-    private readonly _4DOF.MotionTelemetrySender sender = new();
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+    private readonly MotionTelemetrySender sender = new();
     private readonly MotionDiagnostics diagnostics = new();
     private CarController car;
     private Rigidbody body;
-    private Vector3 lastVelocity, acceleration;
-    [SerializeField, Range(0f, 1f), InspectorName("Сила тактильных эффектов")] private float tactileGain = 0.5f;
-    private Vector3 pose, impact;
+    private Vector3 lastVelocity, acceleration, pose, impact;
     private bool applicationPaused;
 
     // передаём короткий толчок в направлении удара
@@ -50,7 +52,6 @@ public sealed class MotionFeedback : MonoBehaviour
 #endif
         ResetMotion();
         sender.Stop();
-        Debug.Log("[4DOF] Отправитель остановлен.");
     }
 
     // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
@@ -58,32 +59,17 @@ public sealed class MotionFeedback : MonoBehaviour
 
     private void Update()
     {
-        if (!CanSend)
-            ResetMotion();
-
-        diagnostics.Refresh(sender, GetMotionStatus());
+        if (!CanSend) ResetMotion();
+        diagnostics.Refresh(sender, MotionStatus);
     }
 
     private void OnGUI() => diagnostics.Draw();
 
     // объясняем причину нейтрального сигнала даже когда меню остановило физику
-    private string GetMotionStatus()
-    {
-        if (applicationPaused || Time.timeScale <= 0f)
-            return "Нейтраль — игра на паузе или в меню";
-        if (intensity <= 0f)
-            return "Нейтраль — интенсивность 0";
-        if (CanSend)
-            return car.UsesWheel && car.Wheel.Connected
-                ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
-        if (!car.isActiveAndEnabled || !car.UsesWheel)
-            return "Нейтраль — ввод не готов";
-
-        var wheel = car.Wheel;
-        if (!wheel.Connected)
-            return wheel.Status;
-        return "Нейтраль — проверь ввод, отпусти педали";
-    }
+    private string MotionStatus => applicationPaused || Time.timeScale <= 0f ? "Нейтраль · пауза или меню"
+        : intensity <= 0f ? "Нейтраль · интенсивность 0"
+        : !CanSend ? "Нейтраль · ввод не готов"
+        : car.UsesWheel && car.Wheel.Connected ? "Движение · руль готов" : "Движение · клавиатура";
 
     private void FixedUpdate()
     {
@@ -93,14 +79,13 @@ public sealed class MotionFeedback : MonoBehaviour
             return;
         }
 
-        // берём локальные ускорения и скорость поворота из физики кузова
+        // берём локальные ускорения и скорость поворота кузова
         float dt = Time.fixedDeltaTime;
         float blend = 1f - Mathf.Exp(-dt / smoothing);
         Vector3 velocity = body.linearVelocity;
         Vector3 localAcceleration = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
         lastVelocity = velocity;
-        localAcceleration = Vector3.ClampMagnitude(localAcceleration, 20f);
-        acceleration = Vector3.Lerp(acceleration, localAcceleration, blend);
+        acceleration = Vector3.Lerp(acceleration, Vector3.ClampMagnitude(localAcceleration, 20f), blend);
         Vector3 localSpeed = transform.InverseTransformDirection(velocity);
         float yawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
         Vector3 angles = transform.eulerAngles;
@@ -116,13 +101,12 @@ public sealed class MotionFeedback : MonoBehaviour
         pose.y = Mathf.Lerp(pose.y, Mathf.Clamp(yawRate * intensity, -16f, 16f), blend);
         pose.z = Mathf.MoveTowards(pose.z, Mathf.Clamp(roll * intensity, -13f, 13f), step);
 
-        // передаём каналы в порядке из примера пакета 4DOF
-        Vector3 motion = acceleration * intensity;
-        // прибавляем удар после сглаживания, чтобы сохранить короткий пик
-        float impactGain = tactileGain * intensity;
-        pitch = Mathf.Clamp(pose.x - impact.z * impactPitch * impactGain, -13f, 13f);
-        roll = Mathf.Clamp(pose.z + impact.x * impactRoll * impactGain, -13f, 13f);
-        sender.Data.Set(pitch, roll, pose.y, motion.z, motion.x, heave * intensity);
+        // добавляем удар после сглаживания: лобовой — в тангаж, боковой — в крен и поперечный толчок
+        Vector3 hit = impact * (tactileGain * intensity);
+        pitch = Mathf.Clamp(pose.x - hit.z * impactPitch, -13f, 13f);
+        roll = Mathf.Clamp(pose.z + hit.x * impactRoll, -13f, 13f);
+        float sway = Mathf.Clamp(acceleration.x * intensity + hit.x * impactRoll / 9.81f, -20f, 20f);
+        sender.Data.Set(pitch, roll, pose.y, acceleration.z * intensity, sway, heave * intensity);
         impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
     }
 
@@ -130,8 +114,7 @@ public sealed class MotionFeedback : MonoBehaviour
     private void ResetMotion()
     {
         lastVelocity = body.linearVelocity;
-        acceleration = Vector3.zero;
-        pose = impact = Vector3.zero;
+        acceleration = pose = impact = Vector3.zero;
         sender.Data.Reset();
     }
 

@@ -12,8 +12,7 @@ public sealed class DriftScoreDisplay : MonoBehaviour
     {
         score = GetComponentInParent<DriftScore>();
         label = GetComponent<Text>();
-        int lastLine = label.text.LastIndexOf('\n');
-        heading = label.text.Substring(0, lastLine + 1);
+        heading = label.text[..(label.text.LastIndexOf('\n') + 1)];
     }
 
     // обновляем число на руле из общего счёта

@@ -2,12 +2,12 @@ using UnityEngine;
 
 public sealed class CollisionSound : MonoBehaviour
 {
-    [SerializeField, InspectorName("Звук удара")] private AudioSource impact;
+    [SerializeField, InspectorLabel("Звук удара")] private AudioSource impact;
 
     // проигрываем звук при ударе от заданной скорости
     private void OnCollisionEnter(Collision collision)
     {
-        if (impact != null && collision.relativeVelocity.magnitude >= 2f)
+        if (impact && collision.relativeVelocity.sqrMagnitude >= 4f)
             impact.Play();
     }
 }

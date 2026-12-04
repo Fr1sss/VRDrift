@@ -3,8 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(DriftDetector))]
 public sealed class CarAudio : MonoBehaviour
 {
-    [SerializeField, InspectorName("Звук двигателя")] private AudioSource engine;
-    [SerializeField, InspectorName("Звук шин")] private AudioSource tires;
+    [SerializeField, InspectorLabel("Звук двигателя")] private AudioSource engine;
+    [SerializeField, InspectorLabel("Звук шин")] private AudioSource tires;
     private Rigidbody body;
     private DriftDetector drift;
 

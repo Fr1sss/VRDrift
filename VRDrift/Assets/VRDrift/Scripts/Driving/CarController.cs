@@ -6,23 +6,23 @@ using UnityEngine.Serialization;
 public class CarController : MonoBehaviour
 {
     [Header("Колёса")]
-    [SerializeField, InspectorName("Переднее левое колесо")] private WheelCollider frontLeft;
-    [SerializeField, InspectorName("Переднее правое колесо")] private WheelCollider frontRight;
-    [SerializeField, InspectorName("Заднее левое колесо")] private WheelCollider rearLeft;
-    [SerializeField, InspectorName("Заднее правое колесо")] private WheelCollider rearRight;
+    [SerializeField, InspectorLabel("Переднее левое колесо")] private WheelCollider frontLeft;
+    [SerializeField, InspectorLabel("Переднее правое колесо")] private WheelCollider frontRight;
+    [SerializeField, InspectorLabel("Заднее левое колесо")] private WheelCollider rearLeft;
+    [SerializeField, InspectorLabel("Заднее правое колесо")] private WheelCollider rearRight;
     [Header("Ввод")]
-    [SerializeField, InspectorName("Действие руля")] private InputActionReference steering;
-    [SerializeField, InspectorName("Действие газа")] private InputActionReference throttle;
-    [SerializeField, InspectorName("Действие тормоза")] private InputActionReference brake;
-    [SerializeField, InspectorName("Ввод с руля и педалей")] private bool useWheel;
-    [SerializeField, InspectorName("Калибровка руля и педалей")] private WheelInput wheel = new();
+    [SerializeField, InspectorLabel("Действие руля")] private InputActionReference steering;
+    [SerializeField, InspectorLabel("Действие газа")] private InputActionReference throttle;
+    [SerializeField, InspectorLabel("Действие тормоза")] private InputActionReference brake;
+    [SerializeField, InspectorLabel("Ввод с руля и педалей")] private bool useWheel;
+    [SerializeField, InspectorLabel("Калибровка руля и педалей")] private WheelInput wheel = new();
     [Header("Езда")]
     [FormerlySerializedAs("driveTorque")]
-    [SerializeField, Min(0f), InspectorName("Тяга")] private float driveTorqueFD = 650f;
-    [SerializeField, Min(1f), InspectorName("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
-    [SerializeField, Range(4.5f, 25f), InspectorName("Угол от руля на предельной скорости, град")] private float wheelHighSpeedAngle = 11f;
-    [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
-    private bool reversing, wheelWasConnected;
+    [SerializeField, Min(0f), InspectorLabel("Тяга")] private float driveTorqueFD = 650f;
+    [SerializeField, Min(1f), InspectorLabel("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
+    [SerializeField, Range(4.5f, 25f), InspectorLabel("Угол руля на предельной скорости, °")] private float wheelHighSpeedAngle = 11f;
+    [SerializeField, Min(1f), InspectorLabel("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
+    private bool reversing, wheelUsed;
     private Rigidbody body;
     private InputActionMap driving;
 
@@ -48,7 +48,7 @@ public class CarController : MonoBehaviour
     private void OnDeviceChange(InputDevice device, InputDeviceChange change)
     {
         if (device is Keyboard or Mouse) return;
-        ResetDrive();
+        InputReady = reversing = false;
         wheel.Bind();
     }
 
@@ -60,20 +60,13 @@ public class CarController : MonoBehaviour
 
     private void OnValidate() => wheel.Reset();
 
-    private void ResetDrive()
-    {
-        reversing = false;
-        wheel.Reset();
-        InputReady = false;
-    }
-
     // отключаем ввод и сбрасываем воздействие на колёса
     private void OnDisable()
     {
         InputSystem.onDeviceChange -= OnDeviceChange;
-        ResetDrive();
+        InputReady = reversing = wheelUsed = false;
+        wheel.Reset();
         driving?.Disable();
-        InputReady = false;
         ApplyTorque(0f, 0f);
     }
 
@@ -82,23 +75,22 @@ public class CarController : MonoBehaviour
     {
         InputReady = ReadInput(out var input);
         float speed = body.linearVelocity.magnitude * 3.6f;
+        bool analog = useWheel && wheel.Connected;
 
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
-        float highSpeedAngle = wheelWasConnected ? wheelHighSpeedAngle : 4.5f;
-        float angle = input.x * Mathf.Lerp(25f, highSpeedAngle, speed / speedLimitKmh);
+        float angle = input.x * Mathf.Lerp(25f, analog ? wheelHighSpeedAngle : 4.5f, speed / speedLimitKmh);
         // аналоговый руль сразу задаёт угол, клавиатура доворачивает колёса постепенно
-        if (!useWheel || !wheelWasConnected)
+        if (!analog)
             angle = Mathf.MoveTowards(frontLeft.steerAngle, angle, steeringSpeed * Time.fixedDeltaTime);
         frontLeft.steerAngle = frontRight.steerAngle = angle;
 
         // удержание тормоза после остановки включает заднюю тягу
-        float gas = input.y;
-        if (input.z <= 0f || !InputReady) reversing = false;
-        float braking = gas > 0f ? 0f : 140f;
+        float gas = input.y, braking = gas > 0f ? 0f : 140f;
+        if (input.z <= 0f) reversing = false;
         if (input.z > 0f)
         {
             reversing |= Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).sqrMagnitude <= 0.01f;
-            bool reverse = reversing && input.y == 0f;
+            bool reverse = reversing && gas == 0f;
             gas = reverse ? -input.z : 0f;
             braking = reverse ? 0f : input.z * 1800f;
         }
@@ -111,9 +103,10 @@ public class CarController : MonoBehaviour
         if (useWheel && Time.timeScale == 0f)
             GUI.Box(new Rect(8, Screen.height - 40, 460, 32), wheel.CalibrationHint);
 
-        string device = useWheel && wheel.Connected ? wheel.Status : "Клавиатура · " + wheel.Status;
-        Vector3 axes = useWheel && wheel.Connected ? wheel.Normalized
-            : new Vector3(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
+        if (Event.current.type != EventType.Repaint) return;
+        bool analog = useWheel && (wheel.Connected || wheelUsed);
+        string device = analog ? wheel.Status : "Клавиатура · " + wheel.Status;
+        Vector3 axes = analog ? wheel.Normalized : ReadKeyboard();
         GUI.Box(new Rect(Screen.width - 322, 8, 314, 55),
             $"{device} · {(reversing ? "R" : "D")}\nРуль {axes.x:F2}    Газ {axes.y:F2}    Тормоз {axes.z:F2}");
     }
@@ -130,14 +123,15 @@ public class CarController : MonoBehaviour
         if (useWheel)
         {
             bool ready = wheel.TryRead(out input);
-            bool connected = wheel.Connected;
-            if (connected != wheelWasConnected) reversing = false;
-            wheelWasConnected = connected;
-            if (connected) return ready;
+            // клавиатура доступна при запуске без руля; при обрыве связи тормозим
+            wheelUsed |= wheel.Connected;
+            if (wheelUsed) return ready;
         }
-        input = new Vector3(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
+        input = ReadKeyboard();
         return driving?.enabled == true;
     }
+
+    private Vector3 ReadKeyboard() => new(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
 
     private static float ReadAction(InputActionReference reference) => reference?.action?.ReadValue<float>() ?? 0f;
 }

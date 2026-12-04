@@ -1,27 +1,17 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public sealed class RaceMenu : MonoBehaviour
 {
-    [SerializeField, InspectorName("Основные звуки")] private Slider effects;
-    [SerializeField, InspectorName("Фоновая музыка")] private Slider music;
-    [SerializeField, InspectorName("Экран заезда")] private Canvas raceHud;
-
+    [SerializeField, InspectorLabel("Основные звуки")] private Slider effects;
+    [SerializeField, InspectorLabel("Фоновая музыка")] private Slider music;
     // загружаем громкость до открытия настроек
     private void Awake()
     {
-        if (!UnityEngine.XR.XRSettings.isDeviceActive)
-        {
-            raceHud.renderMode = RenderMode.ScreenSpaceOverlay;
-            foreach (var canvas in GetComponentsInChildren<Canvas>(true))
-            {
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.worldCamera = null;
-            }
-        }
         effects.SetValueWithoutNotify(PlayerPrefs.GetFloat("RaceMenu.Effects", effects.value));
-        music.value = PlayerPrefs.GetFloat("RaceMenu.Music", music.value);
-        ApplyVolume();
+        music.SetValueWithoutNotify(PlayerPrefs.GetFloat("RaceMenu.Music", music.value));
+        music.onValueChanged.Invoke(music.value);
     }
 
     public void ApplyVolume()
@@ -31,7 +21,7 @@ public sealed class RaceMenu : MonoBehaviour
         PlayerPrefs.SetFloat("RaceMenu.Music", music.value);
     }
     // новый заезд начинается с исходной позиции и нулевого счёта
-    public void FinishRace() => UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex);
+    public void FinishRace() => SceneManager.LoadScene(gameObject.scene.buildIndex);
 
     // кнопка старта выключает компонент и запускает физику
     private void OnEnable() => Time.timeScale = 0f;

@@ -3,7 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class BackgroundMusic : MonoBehaviour
 {
-    [SerializeField, InspectorName("Музыкальные треки")]
+    [SerializeField, InspectorLabel("Музыкальные треки")]
     private AudioClip[] tracks;
 
     private AudioSource source;
@@ -18,8 +18,7 @@ public class BackgroundMusic : MonoBehaviour
     // запускаем следующий трек после окончания предыдущего
     private void Update()
     {
-        if (source.isPlaying || tracks.Length == 0)
-            return;
+        if (source.isPlaying || tracks == null || tracks.Length == 0) return;
 
         source.clip = tracks[currentTrack];
         source.Play();

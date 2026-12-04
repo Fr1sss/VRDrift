@@ -14,11 +14,9 @@ namespace MOZA
     /// Для работы на компьютере должен быть установлен и запущен MOZA Pit House:
     /// SDK получает данные руля через него.
     ///
-    /// DefaultExecutionOrder = -1000: менеджер отрабатывает раньше всех
-    /// скриптов, читающих MozaWheelInput, иначе GetButtonDown у них опаздывал
-    /// бы на кадр.
+    /// Менеджер считывает кнопки перед меню и EventSystem.
     /// </summary>
-    [DefaultExecutionOrder(-1000)]
+    [DefaultExecutionOrder(-1200)]
     [AddComponentMenu("")]
     public sealed class MozaWheelManager : MonoBehaviour
     {
@@ -183,30 +181,21 @@ namespace MOZA
             var right = ToDirection(data.rightRocker9_12.LastDir());
             MozaWheelInput.SetRockers(left, right);
 
-            if (data.buttons == null)
-            {
-                return;
-            }
-
-            int last = Math.Min(data.buttons.Length, MozaWheelInput.MaxButtons);
+            int buttonCount = data.buttons?.Length ?? 0;
+            int last = Mathf.Clamp(buttonCount, 13, MozaWheelInput.MaxButtons);
 
             for (int number = 1; number < last; number++)
             {
-                HIDButton button = data.buttons[number];
-                bool level = button.LastPressState();
-
-                int changes = Math.Max(button.changeNum, 0);
-                int odd = (changes + 1) / 2;
-                int even = changes / 2;
-                int presses = button.startValue ? even : odd;
-                int releases = button.startValue ? odd : even;
-
-                // Если крестовина в Pit House переведена в режим hat switch,
-                // кнопки 5-12 в buttons[] молчат, а направление приходит только
-                // в leftRocker/rightRocker. Сводим его обратно в кнопки.
-                if (number >= 5 && number <= 12)
+                bool level = number >= 5 && number <= 12 && RockerHolds(number, left, right);
+                int presses = 0, releases = 0;
+                if (number < buttonCount)
                 {
-                    level |= RockerHolds(number, left, right);
+                    // в режиме hat switch направление может приходить мимо массива кнопок
+                    var button = data.buttons[number];
+                    level |= button.LastPressState();
+                    int changes = Math.Max(button.changeNum, 0);
+                    presses = (changes + (button.startValue ? 0 : 1)) / 2;
+                    releases = changes - presses;
                 }
 
                 MozaWheelInput.SetButton(number, level, presses, releases);
@@ -228,21 +217,18 @@ namespace MOZA
         /// <summary>Ось int16 (-32768..32767) в диапазон 0..1.</summary>
         private static float Axis01(short raw) => Mathf.Clamp01((raw + 32768f) / 65535f);
 
-        private static int ToGear(GEAR gear)
+        private static int ToGear(GEAR gear) => gear switch
         {
-            switch (gear)
-            {
-                case GEAR.R: return -1;
-                case GEAR.GEAR1st: return 1;
-                case GEAR.GEAR2nd: return 2;
-                case GEAR.GEAR3rd: return 3;
-                case GEAR.GEAR4th: return 4;
-                case GEAR.GEAR5th: return 5;
-                case GEAR.GEAR6th: return 6;
-                case GEAR.GEAR7th: return 7;
-                default: return 0;
-            }
-        }
+            GEAR.R => -1,
+            GEAR.GEAR1st => 1,
+            GEAR.GEAR2nd => 2,
+            GEAR.GEAR3rd => 3,
+            GEAR.GEAR4th => 4,
+            GEAR.GEAR5th => 5,
+            GEAR.GEAR6th => 6,
+            GEAR.GEAR7th => 7,
+            _ => 0
+        };
 
         private static bool RockerHolds(int number, MozaDirection left, MozaDirection right)
         {
