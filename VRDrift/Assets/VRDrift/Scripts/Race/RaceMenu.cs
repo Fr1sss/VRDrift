@@ -11,7 +11,14 @@ public sealed class RaceMenu : MonoBehaviour
     private void Awake()
     {
         if (!UnityEngine.XR.XRSettings.isDeviceActive)
+        {
             raceHud.renderMode = RenderMode.ScreenSpaceOverlay;
+            foreach (var canvas in GetComponentsInChildren<Canvas>(true))
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.worldCamera = null;
+            }
+        }
         effects.SetValueWithoutNotify(PlayerPrefs.GetFloat("RaceMenu.Effects", effects.value));
         music.value = PlayerPrefs.GetFloat("RaceMenu.Music", music.value);
         ApplyVolume();

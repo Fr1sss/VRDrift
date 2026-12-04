@@ -12,14 +12,9 @@ public class CarControllerEditor : Editor
 
         var car = (CarController)target;
         var wheel = car.Wheel;
-        EditorGUILayout.LabelField("Устройство", wheel.Device?.displayName ?? "Не найдено");
-        EditorGUILayout.LabelField("Оси (руль / газ / тормоз)", Format(wheel.Raw, "F4"));
-        EditorGUILayout.LabelField("Ввод (руль / газ / тормоз)", Format(wheel.Normalized, "F2"));
-        if (wheel.Device == null)
-            EditorGUILayout.HelpBox("Проверьте подключение и название модели.", MessageType.Warning);
-        else if (!wheel.AxesAssigned || !wheel.CalibrationValid)
-            EditorGUILayout.HelpBox("Проверьте три независимые оси и их калибровку.", MessageType.Warning);
-        else if (!car.InputReady)
+        EditorGUILayout.LabelField("Устройство", wheel.Status);
+        EditorGUILayout.LabelField("Руль / газ / тормоз", Format(wheel.Normalized, "F2"));
+        if (wheel.Connected && !car.InputReady)
             EditorGUILayout.HelpBox("Отпустите обе педали для начала движения.", MessageType.Info);
     }
 
