@@ -5,6 +5,8 @@ public sealed class MotionFeedback : MonoBehaviour
 {
     [SerializeField, Range(0f, 1f), InspectorName("Интенсивность")] private float intensity = 0.25f;
     [SerializeField, Min(0.01f), InspectorName("Сглаживание, с")] private float smoothing = 0.05f;
+    [SerializeField, Min(0f), InspectorName("Наклон при разгоне и торможении, град/G")] private float pitchPerG = 12f;
+    [SerializeField, Min(0f), InspectorName("Крен в повороте, град/G")] private float rollPerG = 14f;
 
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
     private readonly _4DOF.MotionTelemetrySender sender = new();
@@ -50,7 +52,8 @@ public sealed class MotionFeedback : MonoBehaviour
     }
 
     // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
-    private bool CanSend => car.InputReady && Time.timeScale > 0f && !applicationPaused;
+    private bool CanSend => car.InputReady && (!car.UsesWheel || car.Wheel.Connected)
+        && Time.timeScale > 0f && !applicationPaused;
 
     private void Update()
     {
@@ -69,8 +72,8 @@ public sealed class MotionFeedback : MonoBehaviour
             return "Нейтраль — игра на паузе или в меню";
         if (intensity <= 0f)
             return "Нейтраль — интенсивность 0";
-        if (car.InputReady)
-            return car.UsesWheel && car.Wheel.Connected ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
+        if (CanSend)
+            return car.UsesWheel ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
         if (!car.isActiveAndEnabled || !car.UsesWheel)
             return "Нейтраль — ввод не готов";
 
@@ -94,14 +97,14 @@ public sealed class MotionFeedback : MonoBehaviour
         Vector3 velocity = body.linearVelocity;
         Vector3 localAcceleration = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
         lastVelocity = velocity;
-        localAcceleration.y = Mathf.Clamp(localAcceleration.y, -20f, 20f);
+        localAcceleration = Vector3.ClampMagnitude(localAcceleration, 20f);
         acceleration = Vector3.Lerp(acceleration, localAcceleration, blend);
         Vector3 localSpeed = transform.InverseTransformDirection(velocity);
-        float slip = Mathf.Atan2(localSpeed.x, Mathf.Max(0.1f, Mathf.Abs(localSpeed.z))) * Mathf.Rad2Deg;
+        float yawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
         Vector3 angles = transform.eulerAngles;
-        float pitch = Mathf.DeltaAngle(0f, angles.x) * 0.6f - acceleration.z * (6.5f / 9.81f);
-        float roll = Mathf.DeltaAngle(0f, angles.z) + acceleration.x * (7.5f / 9.81f);
-        float yaw = -slip * 0.85f * Mathf.Clamp01(localSpeed.magnitude / 3f);
+        // наклоняем кресло назад при разгоне, вперёд при торможении и наружу поворота
+        float pitch = Mathf.DeltaAngle(0f, angles.x) * 0.6f - acceleration.z * (pitchPerG / 9.81f);
+        float roll = Mathf.DeltaAngle(0f, angles.z) + acceleration.x * (rollPerG / 9.81f);
         // добавляем вибрацию при боковом скольжении и плавно гасим удар
         float slide = car.AreWheelsGrounded ? Mathf.InverseLerp(1f, 5f, Mathf.Abs(localSpeed.x)) : 0f;
         roll += tactileGain * (impact.z + slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f));
@@ -109,12 +112,12 @@ public sealed class MotionFeedback : MonoBehaviour
         impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
         float step = 70f * dt;
         pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
-        pose.y = Mathf.MoveTowards(pose.y, Mathf.Clamp(yaw * intensity, -16f, 16f), step);
+        pose.y = Mathf.Lerp(pose.y, Mathf.Clamp(yawRate * intensity, -16f, 16f), blend);
         pose.z = Mathf.MoveTowards(pose.z, Mathf.Clamp(roll * intensity, -13f, 13f), step);
 
-        // формат Downhill: тангаж, рыскание, крен, затем мировая скорость XYZ
-        Vector3 speed = velocity * intensity;
-        sender.Data.Set(pose.x, pose.y, pose.z, speed.x, speed.y, speed.z);
+        // передаём каналы в порядке из примера пакета 4DOF
+        Vector3 motion = acceleration * intensity;
+        sender.Data.Set(pose.x, pose.z, pose.y, motion.z, motion.x, motion.y);
     }
 
     // при паузе и потере управления отправляем нейтраль

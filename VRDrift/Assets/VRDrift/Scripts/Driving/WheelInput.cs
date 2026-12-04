@@ -7,6 +7,9 @@ using UnityEngine.InputSystem.Controls;
 [Serializable]
 public sealed class WheelInput
 {
+    [SerializeField, Range(0f, 1f), InspectorName("Чувствительность MOZA")]
+    [Tooltip("Насколько сильнее передние колёса реагируют на поворот руля около центра.")]
+    private float steeringResponse = 0.75f;
     [SerializeField, Range(0f, 0.25f), InspectorName("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
 
     private const string BindingKey = "MOZA.Axis.";
@@ -131,6 +134,8 @@ public sealed class WheelInput
         float center = configured ? (steeringCenter - ranges[0].x) / (ranges[0].y - ranges[0].x) : steeringCenter;
         float steering = axes.x >= center ? Mathf.InverseLerp(center, 1f, axes.x)
             : -Mathf.InverseLerp(center, -1f, axes.x);
+        // усиливаем небольшие повороты, сохраняя центр и упоры
+        steering *= 1f + steeringResponse * (1f - Mathf.Abs(steering));
         Normalized = new Vector3(steering, Mathf.InverseLerp(pedalDeadZone, 1f, axes.y),
             Mathf.InverseLerp(pedalDeadZone, 1f, axes.z));
 

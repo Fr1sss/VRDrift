@@ -44,8 +44,8 @@ internal sealed class MotionDiagnostics
         }
 
         details += $"\nЗаписей: {writes}  ·  Последняя: {age:F2} с назад" +
-            $"\nТангаж {channels[0]:F2}°   Рыскание {channels[1]:F2}°   Крен {channels[2]:F2}°" +
-            $"\nСкорость XYZ, м/с: {channels[3]:F2} / {channels[4]:F2} / {channels[5]:F2}";
+            $"\nТангаж {channels[0]:F2}°   Крен {channels[1]:F2}°   Рыскание {channels[2]:F2}°/с" +
+            $"\nУскорение вдоль / поперёк / вверх, м/с²: {channels[3]:F2} / {channels[4]:F2} / {channels[5]:F2}";
     }
 
     // рисуем поверх окна игрока, не перехватывая управление меню

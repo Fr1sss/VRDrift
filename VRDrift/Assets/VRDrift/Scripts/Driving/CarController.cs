@@ -84,8 +84,10 @@ public class CarController : MonoBehaviour
 
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
         float angle = input.x * Mathf.Lerp(25f, 4.5f, speed / speedLimitKmh);
-        frontLeft.steerAngle = frontRight.steerAngle = Mathf.MoveTowards(
-            frontLeft.steerAngle, angle, steeringSpeed * Time.fixedDeltaTime);
+        // аналоговый руль сразу задаёт угол, клавиатура доворачивает колёса постепенно
+        if (!useWheel || !wheelWasConnected)
+            angle = Mathf.MoveTowards(frontLeft.steerAngle, angle, steeringSpeed * Time.fixedDeltaTime);
+        frontLeft.steerAngle = frontRight.steerAngle = angle;
 
         // удержание тормоза после остановки включает заднюю тягу
         float gas = input.y;
