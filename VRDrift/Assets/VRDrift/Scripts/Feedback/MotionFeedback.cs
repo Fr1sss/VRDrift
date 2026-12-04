@@ -5,8 +5,10 @@ public sealed class MotionFeedback : MonoBehaviour
 {
     [SerializeField, Range(0f, 1f), InspectorName("Интенсивность")] private float intensity = 0.25f;
     [SerializeField, Min(0.01f), InspectorName("Сглаживание, с")] private float smoothing = 0.05f;
-    [SerializeField, Min(0f), InspectorName("Наклон при разгоне и торможении, град/G")] private float pitchPerG = 12f;
+    [SerializeField, Min(0f), InspectorName("Наклон при разгоне и торможении, град/G")] private float pitchPerG = 32f;
     [SerializeField, Min(0f), InspectorName("Крен в повороте, град/G")] private float rollPerG = 14f;
+    [SerializeField, Min(0f), InspectorName("Наклон от продольного удара, град на м/с")] private float impactPitch = 14f;
+    [SerializeField, Min(0f), InspectorName("Крен от бокового удара, град на м/с")] private float impactRoll = 18f;
 
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
     private readonly _4DOF.MotionTelemetrySender sender = new();
@@ -16,15 +18,15 @@ public sealed class MotionFeedback : MonoBehaviour
     private Vector3 lastVelocity, acceleration;
     [SerializeField, Range(0f, 1f), InspectorName("Сила тактильных эффектов")] private float tactileGain = 0.5f;
     private Vector3 pose, impact;
+    private bool applicationPaused;
 
     // передаём короткий толчок в направлении удара
     private void OnCollisionEnter(Collision collision)
     {
         if (!CanSend || collision.contactCount == 0) return;
         Vector3 impulse = transform.InverseTransformDirection(collision.impulse) / body.mass;
-        impact = Vector3.ClampMagnitude(new Vector3(-impulse.z, impulse.y, impulse.x), 4f);
+        impact = Vector3.ClampMagnitude(impact + impulse, 4f);
     }
-    private bool applicationPaused;
 
     private void Awake()
     {
@@ -105,12 +107,10 @@ public sealed class MotionFeedback : MonoBehaviour
         // наклоняем кресло назад при разгоне, вперёд при торможении и наружу поворота
         float pitch = Mathf.DeltaAngle(0f, angles.x) * 0.6f - acceleration.z * (pitchPerG / 9.81f);
         float roll = Mathf.DeltaAngle(0f, angles.z) + acceleration.x * (rollPerG / 9.81f);
-        // добавляем вибрацию при боковом скольжении и плавно гасим удар
+        // добавляем вибрацию при боковом скольжении
         float slide = car.AreWheelsGrounded ? Mathf.InverseLerp(1f, 5f, Mathf.Abs(localSpeed.x)) : 0f;
-        roll += tactileGain * (impact.z + slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f));
-        pitch += tactileGain * impact.x;
+        roll += tactileGain * slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f);
         float heave = Mathf.Clamp(acceleration.y + tactileGain * impact.y, -20f, 20f);
-        impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
         float step = 70f * dt;
         pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
         pose.y = Mathf.Lerp(pose.y, Mathf.Clamp(yawRate * intensity, -16f, 16f), blend);
@@ -118,7 +118,12 @@ public sealed class MotionFeedback : MonoBehaviour
 
         // передаём каналы в порядке из примера пакета 4DOF
         Vector3 motion = acceleration * intensity;
-        sender.Data.Set(pose.x, pose.z, pose.y, motion.z, motion.x, heave * intensity);
+        // прибавляем удар после сглаживания, чтобы сохранить короткий пик
+        float impactGain = tactileGain * intensity;
+        pitch = Mathf.Clamp(pose.x - impact.z * impactPitch * impactGain, -13f, 13f);
+        roll = Mathf.Clamp(pose.z + impact.x * impactRoll * impactGain, -13f, 13f);
+        sender.Data.Set(pitch, roll, pose.y, motion.z, motion.x, heave * intensity);
+        impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
     }
 
     // при паузе и потере управления отправляем нейтраль

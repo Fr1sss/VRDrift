@@ -135,7 +135,8 @@ public sealed class WheelInput
         float steering = axes.x >= center ? Mathf.InverseLerp(center, 1f, axes.x)
             : -Mathf.InverseLerp(center, -1f, axes.x);
         // усиливаем небольшие повороты, сохраняя центр и упоры
-        steering *= 1f + steeringResponse * (1f - Mathf.Abs(steering));
+        float remaining = 1f - Mathf.Abs(steering);
+        steering = Mathf.Lerp(steering, Mathf.Sign(steering) * (1f - remaining * remaining * remaining), steeringResponse);
         Normalized = new Vector3(steering, Mathf.InverseLerp(pedalDeadZone, 1f, axes.y),
             Mathf.InverseLerp(pedalDeadZone, 1f, axes.z));
 

@@ -20,7 +20,7 @@ public class CarController : MonoBehaviour
     [FormerlySerializedAs("driveTorque")]
     [SerializeField, Min(0f), InspectorName("Тяга")] private float driveTorqueFD = 650f;
     [SerializeField, Min(1f), InspectorName("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
-    [SerializeField, Range(4.5f, 25f), InspectorName("Угол от руля на предельной скорости, град")] private float wheelHighSpeedAngle = 8f;
+    [SerializeField, Range(4.5f, 25f), InspectorName("Угол от руля на предельной скорости, град")] private float wheelHighSpeedAngle = 11f;
     [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
     private bool reversing, wheelWasConnected;
     private Rigidbody body;

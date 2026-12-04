@@ -13,6 +13,8 @@ public sealed class MotionFeedbackEditor : Editor
         Draw("smoothing", "Сглаживание, с");
         Draw("pitchPerG", "Тангаж, град/G");
         Draw("rollPerG", "Крен, град/G");
+        Draw("impactPitch", "Наклон от продольного удара, град на м/с");
+        Draw("impactRoll", "Крен от бокового удара, град на м/с");
 #if UNITY_EDITOR_WIN
         Draw("tactileGain", "Сила тактильных эффектов");
 #endif
