@@ -22,7 +22,7 @@ public sealed class MotionFeedback : MonoBehaviour
     {
         if (!CanSend || collision.contactCount == 0) return;
         Vector3 impulse = transform.InverseTransformDirection(collision.impulse) / body.mass;
-        impact = Vector3.ClampMagnitude(new Vector3(-impulse.z, 0f, impulse.x), 4f);
+        impact = Vector3.ClampMagnitude(new Vector3(-impulse.z, impulse.y, impulse.x), 4f);
     }
     private bool applicationPaused;
 
@@ -52,8 +52,7 @@ public sealed class MotionFeedback : MonoBehaviour
     }
 
     // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
-    private bool CanSend => car.InputReady && (!car.UsesWheel || car.Wheel.Connected)
-        && Time.timeScale > 0f && !applicationPaused;
+    private bool CanSend => car.InputReady && Time.timeScale > 0f && !applicationPaused;
 
     private void Update()
     {
@@ -73,7 +72,8 @@ public sealed class MotionFeedback : MonoBehaviour
         if (intensity <= 0f)
             return "Нейтраль — интенсивность 0";
         if (CanSend)
-            return car.UsesWheel ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
+            return car.UsesWheel && car.Wheel.Connected
+                ? "Движение разрешено · руль готов" : "Движение разрешено · клавиатура";
         if (!car.isActiveAndEnabled || !car.UsesWheel)
             return "Нейтраль — ввод не готов";
 
@@ -109,6 +109,7 @@ public sealed class MotionFeedback : MonoBehaviour
         float slide = car.AreWheelsGrounded ? Mathf.InverseLerp(1f, 5f, Mathf.Abs(localSpeed.x)) : 0f;
         roll += tactileGain * (impact.z + slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f));
         pitch += tactileGain * impact.x;
+        float heave = Mathf.Clamp(acceleration.y + tactileGain * impact.y, -20f, 20f);
         impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
         float step = 70f * dt;
         pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
@@ -117,7 +118,7 @@ public sealed class MotionFeedback : MonoBehaviour
 
         // передаём каналы в порядке из примера пакета 4DOF
         Vector3 motion = acceleration * intensity;
-        sender.Data.Set(pose.x, pose.z, pose.y, motion.z, motion.x, motion.y);
+        sender.Data.Set(pose.x, pose.z, pose.y, motion.z, motion.x, heave * intensity);
     }
 
     // при паузе и потере управления отправляем нейтраль

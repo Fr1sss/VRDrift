@@ -27,6 +27,7 @@ public class CarControllerEditor : Editor
         }
         Draw("driveTorqueFD", "Тяга");
         Draw("speedLimitKmh", "Предел скорости, км/ч");
+        Draw("wheelHighSpeedAngle", "Угол от руля на предельной скорости, град");
         Draw("steeringSpeed", "Скорость A/D, град/с");
         serializedObject.ApplyModifiedProperties();
 

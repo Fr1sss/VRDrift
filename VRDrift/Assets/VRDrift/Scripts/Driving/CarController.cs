@@ -20,6 +20,7 @@ public class CarController : MonoBehaviour
     [FormerlySerializedAs("driveTorque")]
     [SerializeField, Min(0f), InspectorName("Тяга")] private float driveTorqueFD = 650f;
     [SerializeField, Min(1f), InspectorName("Предел скорости, км/ч")] private float speedLimitKmh = 80f;
+    [SerializeField, Range(4.5f, 25f), InspectorName("Угол от руля на предельной скорости, град")] private float wheelHighSpeedAngle = 8f;
     [SerializeField, Min(1f), InspectorName("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
     private bool reversing, wheelWasConnected;
     private Rigidbody body;
@@ -83,7 +84,8 @@ public class CarController : MonoBehaviour
         float speed = body.linearVelocity.magnitude * 3.6f;
 
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
-        float angle = input.x * Mathf.Lerp(25f, 4.5f, speed / speedLimitKmh);
+        float highSpeedAngle = wheelWasConnected ? wheelHighSpeedAngle : 4.5f;
+        float angle = input.x * Mathf.Lerp(25f, highSpeedAngle, speed / speedLimitKmh);
         // аналоговый руль сразу задаёт угол, клавиатура доворачивает колёса постепенно
         if (!useWheel || !wheelWasConnected)
             angle = Mathf.MoveTowards(frontLeft.steerAngle, angle, steeringSpeed * Time.fixedDeltaTime);

@@ -32,26 +32,39 @@ public sealed class MozaMenuInput : MonoBehaviour
             return;
         }
 
+        bool start = MOZA.MozaWheelInput.GetButtonDown(MOZA.MozaButton.Start);
+        if (Time.timeScale > 0f)
+        {
+            if (start && Available(finishButton)) Activate(finishButton.gameObject);
+            return;
+        }
+
         var direction = ReadDirection();
-        bool confirm = Pressed(MOZA.MozaButton.A, MOZA.MozaButton.RightPaddle);
+        bool confirm = start || Pressed(MOZA.MozaButton.A, MOZA.MozaButton.RightPaddle);
         if (direction == MoveDirection.None && !confirm)
             return;
 
         var selected = events.currentSelectedGameObject;
         if (!selected || !Available(selected.GetComponent<Selectable>()))
         {
-            selected = Available(finishButton) ? finishButton.gameObject : events.firstSelectedGameObject;
+            selected = Available(backButton) ? backButton.gameObject : events.firstSelectedGameObject;
             if (!selected || !Available(selected.GetComponent<Selectable>()))
                 return;
             events.SetSelectedGameObject(selected);
-            if (!Available(finishButton))
-                return;
         }
 
         if (confirm)
             Activate(selected);
         else
         {
+            // в главном меню кнопки стоят в ряд, в настройках — в столбец
+            if (!Available(backButton))
+                direction = direction switch
+                {
+                    MoveDirection.Up => MoveDirection.Left,
+                    MoveDirection.Down => MoveDirection.Right,
+                    _ => direction
+                };
             move.Reset();
             move.moveDir = direction;
             ExecuteEvents.Execute(selected, move, ExecuteEvents.moveHandler);
