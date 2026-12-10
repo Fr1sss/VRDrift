@@ -3549,7 +3549,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!223 &674237464
 Canvas:
   m_ObjectHideFlags: 0
@@ -3559,8 +3559,8 @@ Canvas:
   m_GameObject: {fileID: 674237461}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
-  m_Camera: {fileID: 27902724}
+  m_RenderMode: 2
+  m_Camera: {fileID: 271011962}
   m_PlaneDistance: 0.052
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -3580,17 +3580,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 674237461}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.3}
+  m_LocalScale: {x: 0.0016, y: 0.0016, z: 0.0016}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1392453365}
-  m_Father: {fileID: 1679580575}
+  m_Father: {fileID: 1451237088}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -0.055, y: 0.81}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &699543200
@@ -6387,6 +6387,7 @@ Transform:
   - {fileID: 334313711}
   - {fileID: 830238104}
   - {fileID: 27902725}
+  - {fileID: 674237465}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1451237089
@@ -6403,7 +6404,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionFeedback
   intensity: 0.25
   smoothing: 0.05
-  pitchPerG: 32
+  pitchPerG: 64
   rollPerG: 14
   impactPitch: 20
   impactRoll: 26
@@ -7348,7 +7349,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 674237465}
   - {fileID: 556504105}
   - {fileID: 811505939}
   m_Father: {fileID: 0}
