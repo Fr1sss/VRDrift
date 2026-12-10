@@ -11,6 +11,7 @@ public sealed class MozaMenuInput : MonoBehaviour
 {
     [SerializeField, InspectorLabel("Кнопка «Назад»")] private Button backButton;
     [SerializeField, InspectorLabel("Кнопка завершения заезда")] private Button finishButton;
+    public GameObject RacePanel => finishButton.transform.parent.gameObject;
     [SerializeField, Range(0.01f, 0.25f), InspectorLabel("Шаг громкости с руля")] private float volumeStep = 0.05f;
 
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
@@ -49,9 +50,9 @@ public sealed class MozaMenuInput : MonoBehaviour
         restoreNavigation = events.sendNavigationEvents;
         events.sendNavigationEvents = false;
         bool settingsOpen = Available(backButton);
-        if (Time.timeScale > 0f)
+        if (Available(finishButton))
         {
-            if (start && Available(finishButton)) finishButton.onClick.Invoke();
+            if (start) finishButton.onClick.Invoke();
             return;
         }
         if (back && settingsOpen)

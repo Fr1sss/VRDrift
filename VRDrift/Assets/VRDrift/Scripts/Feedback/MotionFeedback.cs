@@ -111,7 +111,7 @@ public sealed class MotionFeedback : MonoBehaviour
     }
 
     // при паузе и потере управления отправляем нейтраль
-    private void ResetMotion()
+    public void ResetMotion()
     {
         lastVelocity = body.linearVelocity;
         acceleration = pose = impact = Vector3.zero;

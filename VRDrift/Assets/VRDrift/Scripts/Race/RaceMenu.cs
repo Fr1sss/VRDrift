@@ -1,17 +1,23 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public sealed class RaceMenu : MonoBehaviour
 {
     [SerializeField, InspectorLabel("Основные звуки")] private Slider effects;
     [SerializeField, InspectorLabel("Фоновая музыка")] private Slider music;
+    [SerializeField, InspectorLabel("Заголовок меню")] private Text heading;
+    private CarController car;
+    private DriftScore score;
     // загружаем громкость до открытия настроек
     private void Awake()
     {
         effects.SetValueWithoutNotify(PlayerPrefs.GetFloat("RaceMenu.Effects", effects.value));
         music.SetValueWithoutNotify(PlayerPrefs.GetFloat("RaceMenu.Music", music.value));
         music.onValueChanged.Invoke(music.value);
+        car = FindFirstObjectByType<CarController>();
+        score = car.GetComponent<DriftScore>();
+        Time.timeScale = 0f;
     }
 
     public void ApplyVolume()
@@ -20,12 +26,45 @@ public sealed class RaceMenu : MonoBehaviour
         PlayerPrefs.SetFloat("RaceMenu.Effects", effects.value);
         PlayerPrefs.SetFloat("RaceMenu.Music", music.value);
     }
-    // новый заезд начинается с исходной позиции и нулевого счёта
-    public void FinishRace() => SceneManager.LoadScene(gameObject.scene.buildIndex);
+    // ручное завершение не записывает рекорд
+    public void FinishRace()
+    {
+        heading.text = "VR DRIFT";
+        OpenFinishMenu();
+    }
+
+    private void OpenFinishMenu()
+    {
+        car.Coasting = true;
+        score.enabled = false;
+        GetComponent<MozaMenuInput>().RacePanel.SetActive(false);
+        var start = GetComponent<EventSystem>().firstSelectedGameObject;
+        start.transform.parent.gameObject.SetActive(true);
+        start.GetComponent<Button>().Select();
+        enabled = true;
+    }
+
+    // сравниваем с сохранённым результатом на финише
+    public void ShowResult(int score)
+    {
+        int best = PlayerPrefs.GetInt("Drift.Best");
+        heading.text = $"Очки: {score}   Предыдущий рекорд: {best}";
+        if (score > best)
+        {
+            PlayerPrefs.SetInt("Drift.Best", score);
+            heading.text += "   Новый рекорд!";
+        }
+        OpenFinishMenu();
+    }
 
     // кнопка старта выключает компонент и запускает физику
-    private void OnEnable() => Time.timeScale = 0f;
-    private void OnDisable() => Time.timeScale = 1f;
+    private void OnDisable()
+    {
+        Time.timeScale = 1f;
+        if (!car || !car.Coasting) return;
+        car.RestartRace();
+        score.RestartRace();
+    }
     private void OnDestroy()
     {
         PlayerPrefs.Save();

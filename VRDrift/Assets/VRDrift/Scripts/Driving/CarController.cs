@@ -23,6 +23,8 @@ public class CarController : MonoBehaviour
     [SerializeField, Range(4.5f, 25f), InspectorLabel("Угол руля на предельной скорости, °")] private float wheelHighSpeedAngle = 11f;
     [SerializeField, Min(1f), InspectorLabel("Скорость поворота колёс, град/с")] private float steeringSpeed = 180f;
     private bool reversing, wheelUsed;
+    public bool Coasting { get; set; }
+    private Pose startPose;
     private Rigidbody body;
     private InputActionMap driving;
 
@@ -35,6 +37,7 @@ public class CarController : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        startPose = new Pose(body.position, body.rotation);
         driving = steering?.action?.actionMap;
     }
 
@@ -74,6 +77,11 @@ public class CarController : MonoBehaviour
     private void FixedUpdate()
     {
         InputReady = ReadInput(out var input);
+        if (Coasting)
+        {
+            ApplyTorque(0f, 0f);
+            return;
+        }
         float speed = body.linearVelocity.magnitude * 3.6f;
         bool analog = useWheel && wheel.Connected;
 
@@ -98,6 +106,20 @@ public class CarController : MonoBehaviour
         ApplyTorque(InputReady && speed < speedLimitKmh ? gas * driveTorqueFD : 0f,
             InputReady ? braking : 1800f);
     }
+    // возвращаем кузов на старт до следующего шага физики
+    public void RestartRace()
+    {
+        body.position = startPose.position;
+        body.rotation = startPose.rotation;
+        body.linearVelocity = body.angularVelocity = Vector3.zero;
+        frontLeft.steerAngle = frontRight.steerAngle = 0f;
+        reversing = Coasting = false;
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+        GetComponent<MotionFeedback>()?.ResetMotion();
+#endif
+        GetComponentInChildren<DriverCamera>()?.Recenter();
+    }
+
     private void OnGUI()
     {
         if (useWheel && Time.timeScale == 0f)

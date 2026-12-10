@@ -15,7 +15,7 @@ public sealed class DriverCamera : TrackedPoseDriver
     private Quaternion trackingRotation = Quaternion.identity;
     private Vector3 trackingPosition;
     private bool recenterPending = true;
-    private InputAction recenter;
+    public void Recenter() => recenterPending = true;
 
     protected override void Awake()
     {
@@ -24,11 +24,15 @@ public sealed class DriverCamera : TrackedPoseDriver
         positionInput = CreateHeadAction("centerEyePosition", "Vector3");
         rotationInput = CreateHeadAction("centerEyeRotation", "Quaternion");
         trackingStateInput = CreateHeadAction("trackingState", "Integer");
-        recenter = new InputAction("Recenter", InputActionType.Button,
-            "<OculusTouchController>{LeftHand}/primaryButton");
-        recenter.performed += _ => recenterPending = true;
-        recenter.Enable();
+
     }
+
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+    private void LateUpdate()
+    {
+        if (MOZA.MozaWheelInput.GetButtonDown(MOZA.MozaButton.X)) Recenter();
+    }
+#endif
 
     private static InputActionProperty CreateHeadAction(string control, string type) =>
         new(new InputAction(control, binding: "<XRHMD>/" + control, expectedControlType: type));
@@ -60,7 +64,6 @@ public sealed class DriverCamera : TrackedPoseDriver
     protected override void OnDestroy()
     {
         base.OnDestroy();
-        recenter.Dispose();
         positionInput.action.Dispose();
         rotationInput.action.Dispose();
         trackingStateInput.action.Dispose();
