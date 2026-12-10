@@ -30,6 +30,9 @@ public class CarController : MonoBehaviour
 
     public bool AreWheelsGrounded => frontLeft.isGrounded && frontRight.isGrounded
         && rearLeft.isGrounded && rearRight.isGrounded;
+    // определяем контакт любого колеса с мешем бордюров
+    public bool OnKerb => IsOnKerb(frontLeft) || IsOnKerb(frontRight) || IsOnKerb(rearLeft) || IsOnKerb(rearRight);
+    private static bool IsOnKerb(WheelCollider wheel) => wheel.GetGroundHit(out var hit) && hit.collider.name == "Kerbs";
     public bool InputReady { get; private set; }
     public bool UsesWheel => useWheel;
     public WheelInput Wheel => wheel;

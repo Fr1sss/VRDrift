@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Bhaptics.SDK2;
 
 public sealed class RaceMenu : MonoBehaviour
 {
@@ -61,6 +62,7 @@ public sealed class RaceMenu : MonoBehaviour
     private void OnDisable()
     {
         Time.timeScale = 1f;
+        BhapticsLibrary.Play(BhapticsEvent.ENGINESTART);
         if (!car || !car.Coasting) return;
         car.RestartRace();
         score.RestartRace();

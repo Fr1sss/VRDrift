@@ -1,4 +1,5 @@
 using UnityEngine;
+using Bhaptics.SDK2;
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
 using _4DOF;
 #endif
@@ -21,11 +22,13 @@ public sealed class MotionFeedback : MonoBehaviour
     private Rigidbody body;
     private Vector3 lastVelocity, acceleration, pose, impact;
     private bool applicationPaused;
+    private bool accelerating, braking, drifting, driftLimit, onKerb;
 
     // передаём короткий толчок в направлении удара
     private void OnCollisionEnter(Collision collision)
     {
         if (!CanSend || collision.contactCount == 0) return;
+        if (collision.relativeVelocity.sqrMagnitude >= 4f) BhapticsLibrary.Play(BhapticsEvent.BARRIERIMPACT);
         Vector3 impulse = transform.InverseTransformDirection(collision.impulse) / body.mass;
         impact = Vector3.ClampMagnitude(impact + impulse, 4f);
     }
@@ -86,6 +89,16 @@ public sealed class MotionFeedback : MonoBehaviour
         Vector3 localAcceleration = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
         lastVelocity = velocity;
         acceleration = Vector3.Lerp(acceleration, Vector3.ClampMagnitude(localAcceleration, 20f), blend);
+        // запускаем эффекты при переходе через пороги
+        bool gas = acceleration.z > 3f, brake = acceleration.z < -3f;
+        float drift = GetComponent<DriftDetector>().DriftAngle;
+        if (gas && !accelerating) BhapticsLibrary.Play(BhapticsEvent.HARDACCELERATION);
+        if (brake && !braking) BhapticsLibrary.Play(BhapticsEvent.HARDBRAKING);
+        if (drift > 0f && !drifting) BhapticsLibrary.Play(BhapticsEvent.DRIFTSTART);
+        if (drift >= 35f && !driftLimit) BhapticsLibrary.Play(BhapticsEvent.DRIFTLIMIT);
+        if (car.OnKerb && !onKerb) BhapticsLibrary.Play(BhapticsEvent.CURB);
+        onKerb = car.OnKerb;
+        accelerating = gas; braking = brake; drifting = drift > 0f; driftLimit = drift >= 35f;
         Vector3 localSpeed = transform.InverseTransformDirection(velocity);
         float yawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
         Vector3 angles = transform.eulerAngles;
@@ -115,6 +128,7 @@ public sealed class MotionFeedback : MonoBehaviour
     {
         lastVelocity = body.linearVelocity;
         acceleration = pose = impact = Vector3.zero;
+        onKerb = false;
         sender.Data.Reset();
     }
 
