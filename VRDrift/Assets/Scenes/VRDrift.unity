@@ -6301,9 +6301,9 @@ MonoBehaviour:
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   useWheel: 1
   wheel:
-    steeringResponse: 1
+    steeringResponse: 0.25
     pedalDeadZone: 0.03
-  driveTorqueFD: 650
+  driveTorqueFD: 800
   speedLimitKmh: 80
   wheelHighSpeedAngle: 15
   steeringSpeed: 180
@@ -6375,7 +6375,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MotionFeedback
   intensity: 0.25
   smoothing: 0.05
-  pitchPerG: 64
+  pitchPerG: 128
   rollPerG: 14
   impactPitch: 20
   impactRoll: 26
