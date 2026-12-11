@@ -3,16 +3,10 @@ using UnityEngine;
 [DisallowMultipleComponent, RequireComponent(typeof(CarController), typeof(Rigidbody))]
 public sealed class DriftDetector : MonoBehaviour
 {
-    private Rigidbody body;
-    private CarController car;
+    [SerializeField, InspectorLabel("Кузов")] private Rigidbody body;
+    [SerializeField, InspectorLabel("Управление машиной")] private CarController car;
     public float DriftAngle { get; private set; }
     public bool IsDrifting => DriftAngle > 0f;
-
-    private void Awake()
-    {
-        body = GetComponent<Rigidbody>();
-        car = GetComponent<CarController>();
-    }
 
     private void OnDisable() => DriftAngle = 0f;
 

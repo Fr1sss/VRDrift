@@ -654,23 +654,12 @@ MonoBehaviour:
   brake: {fileID: -1684478879774106034, guid: 6e45dce1ca948b847b6033546b858814, type: 3}
   useWheel: 0
   wheel:
-    product: G29
-    steeringPath: 
-    throttlePath: 
-    brakePath: 
-    steeringRange: {x: -1, y: 0, z: 1}
-    throttleRange: {x: 1, y: 0}
-    brakeRange: {x: 1, y: 0}
-    steeringDeadZone: 0.02
+    steeringResponse: 0.75
     pedalDeadZone: 0.03
-  maxSteerAngle: 25
-  steerSpeed: 60
-  highSpeedSteerFactor: 0.35
   driveTorqueFD: 650
-  driveTorqueBD: 650
-  brakeTorque: 1800
-  coastBrakeTorque: 100
   speedLimitKmh: 80
+  wheelHighSpeedAngle: 11
+  steeringSpeed: 180
 --- !u!114 &1142326580
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -683,9 +672,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d0af737657a8d74b90cae31533f7641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DriftDetector
-  minDriftSpeed: 20
-  minDriftAngle: 10
-  maxDriftAngle: 45
+  body: {fileID: 1142326577}
+  car: {fileID: 1142326579}
 --- !u!1 &1249572109
 GameObject:
   m_ObjectHideFlags: 0

@@ -80,12 +80,7 @@ public sealed class MozaMenuInput : MonoBehaviour
         else if (newPress)
         {
             move.Reset();
-            move.moveDir = (settingsOpen, direction) switch
-            {
-                (false, MoveDirection.Up) => MoveDirection.Left,
-                (false, MoveDirection.Down) => MoveDirection.Right,
-                _ => direction
-            };
+            move.moveDir = direction;
             selected.OnMove(move);
         }
     }

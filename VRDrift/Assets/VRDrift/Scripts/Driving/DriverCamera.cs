@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
 using UnityEngine.XR;
 
@@ -21,10 +20,6 @@ public sealed class DriverCamera : TrackedPoseDriver
     {
         base.Awake();
         desktopPose = new Pose(transform.localPosition, transform.localRotation);
-        positionInput = CreateHeadAction("centerEyePosition", "Vector3");
-        rotationInput = CreateHeadAction("centerEyeRotation", "Quaternion");
-        trackingStateInput = CreateHeadAction("trackingState", "Integer");
-
     }
 
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
@@ -33,9 +28,6 @@ public sealed class DriverCamera : TrackedPoseDriver
         if (MOZA.MozaWheelInput.GetButtonDown(MOZA.MozaButton.X)) Recenter();
     }
 #endif
-
-    private static InputActionProperty CreateHeadAction(string control, string type) =>
-        new(new InputAction(control, binding: "<XRHMD>/" + control, expectedControlType: type));
 
     protected override void SetLocalTransform(Vector3 position, Quaternion rotation)
     {

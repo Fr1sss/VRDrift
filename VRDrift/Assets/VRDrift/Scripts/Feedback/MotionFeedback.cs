@@ -19,6 +19,7 @@ public sealed class MotionFeedback : MonoBehaviour
     private readonly MotionTelemetrySender sender = new();
     private readonly MotionDiagnostics diagnostics = new();
     private CarController car;
+    private DriftDetector driftDetector;
     private Rigidbody body;
     private Vector3 lastVelocity, acceleration, pose, impact;
     private bool applicationPaused;
@@ -37,6 +38,7 @@ public sealed class MotionFeedback : MonoBehaviour
     {
         car = GetComponent<CarController>();
         body = GetComponent<Rigidbody>();
+        driftDetector = GetComponent<DriftDetector>();
     }
 
     private void OnEnable()
@@ -91,13 +93,14 @@ public sealed class MotionFeedback : MonoBehaviour
         acceleration = Vector3.Lerp(acceleration, Vector3.ClampMagnitude(localAcceleration, 20f), blend);
         // запускаем эффекты при переходе через пороги
         bool gas = acceleration.z > 3f, brake = acceleration.z < -3f;
-        float drift = GetComponent<DriftDetector>().DriftAngle;
+        float drift = driftDetector.DriftAngle;
         if (gas && !accelerating) BhapticsLibrary.Play(BhapticsEvent.HARDACCELERATION);
         if (brake && !braking) BhapticsLibrary.Play(BhapticsEvent.HARDBRAKING);
         if (drift > 0f && !drifting) BhapticsLibrary.Play(BhapticsEvent.DRIFTSTART);
         if (drift >= 35f && !driftLimit) BhapticsLibrary.Play(BhapticsEvent.DRIFTLIMIT);
-        if (car.OnKerb && !onKerb) BhapticsLibrary.Play(BhapticsEvent.CURB);
-        onKerb = car.OnKerb;
+        bool touchingKerb = car.OnKerb;
+        if (touchingKerb && !onKerb) BhapticsLibrary.Play(BhapticsEvent.CURB);
+        onKerb = touchingKerb;
         accelerating = gas; braking = brake; drifting = drift > 0f; driftLimit = drift >= 35f;
         Vector3 localSpeed = transform.InverseTransformDirection(velocity);
         float yawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;

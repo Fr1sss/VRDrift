@@ -130,7 +130,6 @@ GameObject:
   - component: {fileID: 7084662}
   - component: {fileID: 7084665}
   - component: {fileID: 7084664}
-  - component: {fileID: 7084663}
   m_Layer: 5
   m_Name: Score
   m_TagString: Untagged
@@ -157,18 +156,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0.02330017, y: -0.0000076293945}
   m_SizeDelta: {x: 0.04663825, y: 0.00000023841858}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &7084663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7084661}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a67df505193236f4ea102908c5953fb7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DriftScoreDisplay
 --- !u!114 &7084664
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -681,7 +668,7 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
+    m_SelectOnUp: {fileID: 2073402673}
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 2073402673}
     m_SelectOnRight: {fileID: 0}
@@ -1237,7 +1224,15 @@ MonoBehaviour:
       m_Id: 9ae4627e-2620-4ac3-9634-27967e031939
       m_Processors: 
       m_Interactions: 
-      m_SingletonActionBindings: []
+      m_SingletonActionBindings:
+      - m_Name: 
+        m_Id: 0dbd5570-bc2a-4063-bb03-eabdfb7f48ed
+        m_Path: <XRHMD>/centerEyePosition
+        m_Interactions: 
+        m_Processors: 
+        m_Groups: 
+        m_Action: Position
+        m_Flags: 0
       m_Flags: 0
       m_Priority: 0
     m_Reference: {fileID: 0}
@@ -1250,7 +1245,15 @@ MonoBehaviour:
       m_Id: 505e9125-8ffc-46cf-81fa-2b4e112c3e2d
       m_Processors: 
       m_Interactions: 
-      m_SingletonActionBindings: []
+      m_SingletonActionBindings:
+      - m_Name: 
+        m_Id: 18474cb7-3a51-4942-90bf-18c27ae07176
+        m_Path: <XRHMD>/centerEyeRotation
+        m_Interactions: 
+        m_Processors: 
+        m_Groups: 
+        m_Action: Rotation
+        m_Flags: 0
       m_Flags: 0
       m_Priority: 0
     m_Reference: {fileID: 0}
@@ -1263,7 +1266,15 @@ MonoBehaviour:
       m_Id: 101a9a57-0a8c-48d9-9f3f-a2eeb68c49ce
       m_Processors: 
       m_Interactions: 
-      m_SingletonActionBindings: []
+      m_SingletonActionBindings:
+      - m_Name: 
+        m_Id: 3c28efb3-0555-4a94-b928-c6cfed9dad5b
+        m_Path: <XRHMD>/trackingState
+        m_Interactions: 
+        m_Processors: 
+        m_Groups: 
+        m_Action: Tracking State
+        m_Flags: 0
       m_Flags: 0
       m_Priority: 0
     m_Reference: {fileID: 0}
@@ -3714,7 +3725,7 @@ MonoBehaviour:
     m_Mode: 4
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
+    m_SelectOnDown: {fileID: 2073402673}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 2073402673}
   m_Transition: 1
@@ -6271,7 +6282,6 @@ GameObject:
   - component: {fileID: 1451237089}
   - component: {fileID: 1451237090}
   - component: {fileID: 1451237091}
-  - component: {fileID: 1451237092}
   - component: {fileID: 1451237093}
   m_Layer: 0
   m_Name: Car
@@ -6392,6 +6402,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d0af737657a8d74b90cae31533f7641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DriftDetector
+  body: {fileID: 1451237087}
+  car: {fileID: 1451237086}
 --- !u!114 &1451237091
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6406,19 +6418,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarAudio
   engine: {fileID: 853140378}
   tires: {fileID: 899179252}
---- !u!114 &1451237092
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1451237085}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 160fc2278e2b70a4287a055df7552e11, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CollisionSound
   impact: {fileID: 334313710}
+  body: {fileID: 1451237087}
+  drift: {fileID: 1451237090}
 --- !u!114 &1451237093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6459,6 +6461,7 @@ MonoBehaviour:
   menu: {fileID: 1679580576}
   finishModel: {fileID: 8212335}
   checkpointSound: {fileID: 8300000, guid: ad2685b30f4edb949afcd69f3f9b4622, type: 3}
+  display: {fileID: 7084664}
 --- !u!1001 &1456081216
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8582,8 +8585,8 @@ MonoBehaviour:
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
-    m_SelectOnUp: {fileID: 0}
-    m_SelectOnDown: {fileID: 0}
+    m_SelectOnUp: {fileID: 699878822}
+    m_SelectOnDown: {fileID: 131637324}
     m_SelectOnLeft: {fileID: 699878822}
     m_SelectOnRight: {fileID: 131637324}
   m_Transition: 1
