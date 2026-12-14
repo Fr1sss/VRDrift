@@ -17,7 +17,6 @@ public sealed class MotionFeedback : MonoBehaviour
 
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
     private readonly MotionTelemetrySender sender = new();
-    private readonly MotionDiagnostics diagnostics = new();
     private CarController car;
     private DriftDetector driftDetector;
     private Rigidbody body;
@@ -65,16 +64,7 @@ public sealed class MotionFeedback : MonoBehaviour
     private void Update()
     {
         if (!CanSend) ResetMotion();
-        diagnostics.Refresh(sender, MotionStatus);
     }
-
-    private void OnGUI() => diagnostics.Draw();
-
-    // объясняем причину нейтрального сигнала даже когда меню остановило физику
-    private string MotionStatus => applicationPaused || Time.timeScale <= 0f ? "Нейтраль · пауза или меню"
-        : intensity <= 0f ? "Нейтраль · интенсивность 0"
-        : !CanSend ? "Нейтраль · ввод не готов"
-        : car.UsesWheel && car.Wheel.Connected ? "Движение · руль готов" : "Движение · клавиатура";
 
     private void FixedUpdate()
     {

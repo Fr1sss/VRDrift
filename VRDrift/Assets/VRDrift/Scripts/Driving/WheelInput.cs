@@ -13,11 +13,6 @@ public sealed class WheelInput
     [SerializeField, Range(0f, 0.25f), InspectorLabel("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
 
     private const string BindingKey = "MOZA.Axis.";
-    private static readonly string[] prompts = {
-        "Поверните руль вправо до упора",
-        "Верните руль в центр и нажмите газ до упора",
-        "Отпустите газ и нажмите тормоз до упора"
-    };
 
     private readonly Dictionary<AxisControl, float> rest = new();
     private readonly AxisControl[] captured = new AxisControl[3];
@@ -28,25 +23,18 @@ public sealed class WheelInput
     private float steeringCenter;
     private bool armed, configured;
 
-    public Vector3 Normalized { get; private set; }
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
     private static bool SdkConnected => MOZA.MozaWheelInput.IsConnected;
-    private static string SdkStatus => MOZA.MozaWheelInput.LastError.ToString();
     private static Vector3 SdkAxes => new(MOZA.MozaWheelInput.Steering, MOZA.MozaWheelInput.Throttle, MOZA.MozaWheelInput.Brake);
 #else
     private static bool SdkConnected => false;
-    private static string SdkStatus => "SDK доступен в Windows";
     private static Vector3 SdkAxes => Vector3.zero;
 #endif
 
     public bool Connected => configured ? IsBound(0) && IsBound(1) && IsBound(2)
         : SdkConnected;
-    public string Status => Connected ? (configured ? "MOZA · привязки Windows" : "MOZA · SDK")
-        : configured ? "MOZA · оси не найдены" : "MOZA · " + SdkStatus;
-    public string CalibrationHint => step >= 0 ? prompts[step] + " · F9"
-        : "F7 · центр руля   |   F8 · привязать оси";
 
-    public void Reset() { armed = false; Normalized = Vector3.zero; }
+    public void Reset() => armed = false;
 
     public void Bind()
     {
@@ -138,12 +126,12 @@ public sealed class WheelInput
         // усиливаем небольшие повороты, сохраняя центр и упоры
         float remaining = 1f - Mathf.Abs(steering);
         steering = Mathf.Lerp(steering, Mathf.Sign(steering) * (1f - remaining * remaining * remaining), steeringResponse);
-        Normalized = new Vector3(steering, Mathf.InverseLerp(pedalDeadZone, 1f, axes.y),
+        var normalized = new Vector3(steering, Mathf.InverseLerp(pedalDeadZone, 1f, axes.y),
             Mathf.InverseLerp(pedalDeadZone, 1f, axes.z));
 
         // ждём отпускания обеих педалей после подключения
-        armed |= Normalized.y == 0f && Normalized.z == 0f;
-        if (armed) input = Normalized;
+        armed |= normalized.y == 0f && normalized.z == 0f;
+        if (armed) input = normalized;
         return armed;
     }
 

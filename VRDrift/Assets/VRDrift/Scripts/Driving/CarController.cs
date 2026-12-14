@@ -34,8 +34,6 @@ public class CarController : MonoBehaviour
     public bool OnKerb => IsOnKerb(frontLeft) || IsOnKerb(frontRight) || IsOnKerb(rearLeft) || IsOnKerb(rearRight);
     private static bool IsOnKerb(WheelCollider wheel) => wheel.GetGroundHit(out var hit) && hit.collider.name == "Kerbs";
     public bool InputReady { get; private set; }
-    public bool UsesWheel => useWheel;
-    public WheelInput Wheel => wheel;
 
     private void Awake()
     {
@@ -121,19 +119,6 @@ public class CarController : MonoBehaviour
         GetComponent<MotionFeedback>()?.ResetMotion();
 #endif
         GetComponentInChildren<DriverCamera>()?.Recenter();
-    }
-
-    private void OnGUI()
-    {
-        if (useWheel && Time.timeScale == 0f)
-            GUI.Box(new Rect(8, Screen.height - 40, 460, 32), wheel.CalibrationHint);
-
-        if (Event.current.type != EventType.Repaint) return;
-        bool analog = useWheel && (wheel.Connected || wheelUsed);
-        string device = analog ? wheel.Status : "Клавиатура · " + wheel.Status;
-        Vector3 axes = analog ? wheel.Normalized : ReadKeyboard();
-        GUI.Box(new Rect(Screen.width - 322, 8, 314, 55),
-            $"{device} · {(reversing ? "R" : "D")}\nРуль {axes.x:F2}    Газ {axes.y:F2}    Тормоз {axes.z:F2}");
     }
 
     private void ApplyTorque(float torque, float braking)

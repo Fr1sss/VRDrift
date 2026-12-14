@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
 using System.Threading;
 
@@ -31,24 +30,7 @@ namespace _4DOF
         public bool IsSending => _thread?.IsAlive == true;
 
         private readonly ManualResetEventSlim _stop = new ManualResetEventSlim(true);
-        private readonly object _statusLock = new object();
-        private readonly double[] _lastChannels = new double[MotionTelemetryData.ChannelCount];
         private Thread _thread;
-        private long _writes;
-        private long _lastWrite;
-        private string _error;
-
-        // возвращаем снимок последней успешной записи и состояние отправителя
-        public (long Writes, double Age, string Error) ReadStatus(double[] channels)
-        {
-            lock (_statusLock)
-            {
-                Array.Copy(_lastChannels, channels, MotionTelemetryData.ChannelCount);
-                double age = (Stopwatch.GetTimestamp() - _lastWrite) / (double)Stopwatch.Frequency;
-                return (_writes, age, _error);
-            }
-        }
-
         /// <summary>Запускает фоновую отправку. Повторный вызов ничего не делает.</summary>
         public void Start()
         {
@@ -57,11 +39,6 @@ namespace _4DOF
                 return;
             }
 
-            lock (_statusLock)
-            {
-                _writes = 0;
-                _error = null;
-            }
             _stop.Reset();
             _thread = new Thread(Loop) { IsBackground = true, Name = "4DOF telemetry sender" };
             _thread.Start();
@@ -88,11 +65,9 @@ namespace _4DOF
                 {
                     WriteTelemetry(buffer);
                 }
-                catch (Exception error)
+                catch (Exception)
                 {
-                    // показываем причину сбоя и даём Windows время освободить канал
-                    lock (_statusLock)
-                        _error = $"{error.GetType().Name}: {error.Message}";
+                    // даём Windows время освободить канал перед повторной попыткой
                     _stop.Wait(1000);
                 }
             }
@@ -108,25 +83,13 @@ namespace _4DOF
             while (!_stop.IsSet)
             {
                 Data.CopyTo(buffer);
-                Write(accessor, buffer);
+                accessor.WriteArray(0, buffer, 0, buffer.Length);
                 _stop.Wait(SendIntervalMs);
             }
 
             Array.Clear(buffer, 0, buffer.Length);
-            Write(accessor, buffer);
-            accessor.Flush();
-        }
-
-        private void Write(MemoryMappedViewAccessor accessor, double[] buffer)
-        {
             accessor.WriteArray(0, buffer, 0, buffer.Length);
-            lock (_statusLock)
-            {
-                Array.Copy(buffer, _lastChannels, buffer.Length);
-                _lastWrite = Stopwatch.GetTimestamp();
-                _writes++;
-                _error = null;
-            }
+            accessor.Flush();
         }
     }
 }
