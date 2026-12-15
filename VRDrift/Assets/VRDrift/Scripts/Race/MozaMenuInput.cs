@@ -46,9 +46,9 @@ public sealed class MozaMenuInput : MonoBehaviour
         bool back = MozaWheelInput.GetButtonDown(MozaButton.B) || MozaWheelInput.GetButtonDown(MozaButton.LeftPaddle);
         if (direction == MoveDirection.None && !confirm && !back) return;
 
-        // на этих кадрах штатный модуль обрабатывает указатель, а навигацию ведёт руль
-        restoreNavigation = events.sendNavigationEvents;
-        events.sendNavigationEvents = false;
+        // на этих кадрах штатный модуль обрабатывает указатель, а навигацию ведет руль
+        restoreNavigation = events.sendNavigationEvents; // сохраняет прежнее сост. навигации
+        events.sendNavigationEvents = false; // выкл. это сост, чтобы ввод меню обработал руль
         bool settingsOpen = Available(backButton);
         if (Available(finishButton))
         {

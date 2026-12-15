@@ -9,16 +9,16 @@ public sealed class WheelInput
 {
     [SerializeField, Range(0f, 1f), InspectorLabel("Чувствительность руля")]
     [Tooltip("Насколько сильнее передние колёса реагируют на поворот руля около центра.")]
-    private float steeringResponse = 0.75f;
+    private float steeringResponse = 0.75f; // чувствительность рулья около центрального положения
     [SerializeField, Range(0f, 0.25f), InspectorLabel("Мёртвая зона педалей")] private float pedalDeadZone = 0.03f;
 
-    private const string BindingKey = "MOZA.Axis.";
+    private const string BindingKey = "MOZA.Axis."; // ключ
 
-    private readonly Dictionary<AxisControl, float> rest = new();
-    private readonly AxisControl[] captured = new AxisControl[3];
-    private readonly float[] pressed = new float[3];
-    private readonly AxisControl[] bound = new AxisControl[3];
-    private readonly Vector2[] ranges = new Vector2[3];
+    private readonly Dictionary<AxisControl, float> rest = new(); // оси устройств и их значения в покое
+    private readonly AxisControl[] captured = new AxisControl[3]; // 3 оси, выбранные при калибровке
+    private readonly float[] pressed = new float[3]; // значения этих осей в крайнем положении
+    private readonly AxisControl[] bound = new AxisControl[3]; // 3 оси, которые уже назначены рулю, газу и тормозу
+    private readonly Vector2[] ranges = new Vector2[3]; // массив диапазонов (хранит знач: покой и крайн. положение)
     private int step = -1;
     private float steeringCenter;
     private bool armed, configured;
@@ -39,11 +39,11 @@ public sealed class WheelInput
     public void Bind()
     {
         Reset();
-        configured = PlayerPrefs.HasKey(BindingKey + "0");
+        configured = PlayerPrefs.HasKey(BindingKey + "0"); // сохранена ли 1 ось
         steeringCenter = PlayerPrefs.GetFloat(CenterKey, configured ? PlayerPrefs.GetFloat(BindingKey + "0.rest") : 0f);
         if (!configured) return;
 
-        for (int i = 0; i < bound.Length; i++)
+        for (int i = 0; i < bound.Length; i++) // загружаем сохранённые назначения руля, газа и тормоза
         {
             bound[i] = InputSystem.FindControl(PlayerPrefs.GetString(BindingKey + i)) as AxisControl;
             ranges[i] = new Vector2(PlayerPrefs.GetFloat(BindingKey + i + ".rest"),
