@@ -60,13 +60,6 @@ public class CarController : MonoBehaviour
         wheel.Bind();
     }
 
-    // на паузе даём настроить руль и педали
-    private void Update()
-    {
-        if (useWheel && Time.timeScale == 0f)
-            wheel.Calibrate();
-    }
-
     private void OnValidate() => wheel.Reset();
 
     // отключаем ввод и сбрасываем воздействие на колёса
