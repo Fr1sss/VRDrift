@@ -28,6 +28,7 @@ public class CarController : MonoBehaviour
     private Rigidbody body;
     private InputActionMap driving;
 
+    // для дрифта все четыре колеса должны касаться поверхности
     public bool AreWheelsGrounded => frontLeft.isGrounded && frontRight.isGrounded
         && rearLeft.isGrounded && rearRight.isGrounded;
     // определяем контакт любого колеса с мешем бордюров
@@ -35,6 +36,7 @@ public class CarController : MonoBehaviour
     private static bool IsOnKerb(WheelCollider wheel) => wheel.GetGroundHit(out var hit) && hit.collider.name == "Kerbs";
     public bool InputReady { get; private set; }
 
+    // запоминаем стартовую позу машины и карту управления
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -42,6 +44,7 @@ public class CarController : MonoBehaviour
         driving = steering?.action?.actionMap;
     }
 
+    // включаем ввод и отслеживаем изменения устройств
     private void OnEnable()
     {
         driving?.Enable();
@@ -49,6 +52,7 @@ public class CarController : MonoBehaviour
         InputSystem.onDeviceChange += OnDeviceChange;
     }
 
+    // при смене устройства заново ищем назначенные оси
     private void OnDeviceChange(InputDevice device, InputDeviceChange change)
     {
         if (device is Keyboard or Mouse) return;
@@ -56,6 +60,7 @@ public class CarController : MonoBehaviour
         wheel.Bind();
     }
 
+    // на паузе даём настроить руль и педали
     private void Update()
     {
         if (useWheel && Time.timeScale == 0f)
@@ -78,12 +83,13 @@ public class CarController : MonoBehaviour
     private void FixedUpdate()
     {
         InputReady = ReadInput(out var input);
+        // после финиша машина катится без тяги и торможения
         if (Coasting)
         {
             ApplyTorque(0f, 0f);
             return;
         }
-        float speed = body.linearVelocity.magnitude * 3.6f;
+        float speed = body.linearVelocity.magnitude * 3.6f; // переводим м/с в км/ч
         bool analog = useWheel && wheel.Connected;
 
         // уменьшаем угол руля с ростом скорости, чтобы машина оставалась управляемой
@@ -98,12 +104,13 @@ public class CarController : MonoBehaviour
         if (input.z <= 0f) reversing = false;
         if (input.z > 0f)
         {
-            reversing |= Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).sqrMagnitude <= 0.01f;
+            reversing |= Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).sqrMagnitude <= 0.01f; // запоминаем остановку до отпускания тормоза
             bool reverse = reversing && gas == 0f;
             gas = reverse ? -input.z : 0f;
             braking = reverse ? 0f : input.z * 1800f;
         }
 
+        // на предельной скорости убираем тягу, а при потере ввода тормозим
         ApplyTorque(InputReady && speed < speedLimitKmh ? gas * driveTorqueFD : 0f,
             InputReady ? braking : 1800f);
     }
@@ -121,6 +128,7 @@ public class CarController : MonoBehaviour
         GetComponentInChildren<DriverCamera>()?.Recenter();
     }
 
+    // подаём тягу на задние колёса, тормозим всеми четырьмя
     private void ApplyTorque(float torque, float braking)
     {
         rearLeft.motorTorque = rearRight.motorTorque = torque;
@@ -128,6 +136,7 @@ public class CarController : MonoBehaviour
         rearLeft.brakeTorque = rearRight.brakeTorque = braking;
     }
 
+    // выбираем источник управления и проверяем готовность ввода
     private bool ReadInput(out Vector3 input)
     {
         if (useWheel)
@@ -141,6 +150,7 @@ public class CarController : MonoBehaviour
         return driving?.enabled == true;
     }
 
+    // собираем поворот, газ и тормоз в том же порядке, что и у руля
     private Vector3 ReadKeyboard() => new(ReadAction(steering), ReadAction(throttle), ReadAction(brake));
 
     private static float ReadAction(InputActionReference reference) => reference?.action?.ReadValue<float>() ?? 0f;

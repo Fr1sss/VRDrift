@@ -14,14 +14,17 @@ public sealed class DriverCamera : TrackedPoseDriver
     private Quaternion trackingRotation = Quaternion.identity;
     private Vector3 trackingPosition;
     private bool recenterPending = true;
+    // откладываем центрирование до получения данных шлема
     public void Recenter() => recenterPending = true;
 
+    // запоминаем исходный вид для игры на мониторе
     protected override void Awake()
     {
         base.Awake();
         desktopPose = new Pose(transform.localPosition, transform.localRotation);
     }
 
+// кнопкой X на руле заново задаём центр обзора
 #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
     private void LateUpdate()
     {
@@ -31,6 +34,7 @@ public sealed class DriverCamera : TrackedPoseDriver
 
     protected override void SetLocalTransform(Vector3 position, Quaternion rotation)
     {
+        // без источника вращения возвращаем обычный вид
         if (rotationInput.action.controls.Count == 0)
         {
             recenterPending = true;
@@ -43,16 +47,18 @@ public sealed class DriverCamera : TrackedPoseDriver
         var tracking = (InputTrackingState)trackingStateInput.action.ReadValue<int>();
         if (recenterPending)
         {
-            if ((tracking & required) != required) return;
+            if ((tracking & required) != required) return; // ждём и положение, и поворот
 
             trackingRotation = desktopPose.rotation * Quaternion.Inverse(rotation);
             trackingPosition = desktopPose.position + seatPosition - trackingRotation * position;
             recenterPending = false;
         }
 
+        // применяем смещение к каждому новому движению головы
         base.SetLocalTransform(trackingPosition + trackingRotation * position, trackingRotation * rotation);
     }
 
+    // освобождаем действия ввода при удалении камеры
     protected override void OnDestroy()
     {
         base.OnDestroy();

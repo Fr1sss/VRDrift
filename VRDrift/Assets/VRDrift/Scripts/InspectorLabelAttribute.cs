@@ -11,10 +11,11 @@ public sealed class InspectorLabelAttribute : PropertyAttribute
     public InspectorLabelAttribute(string text)
     {
         Text = text;
-        order = -100;
+        order = -100; // задаём ранний порядок обработки атрибута
     }
 }
 
+// в редакторе меняем только подпись поля и сохраняем всплывающую подсказку
 #if UNITY_EDITOR
 [CustomPropertyDrawer(typeof(InspectorLabelAttribute))]
 internal sealed class InspectorLabelDrawer : PropertyDrawer

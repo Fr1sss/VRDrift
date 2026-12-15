@@ -16,8 +16,9 @@ public sealed class CarAudio : MonoBehaviour
         if (tires) tires.volume = drift.IsDrifting ? 0.5f : 0f;
     }
 
+    // озвучиваем столкновения с относительной скоростью от 2 м/с
     private void OnCollisionEnter(Collision collision)
     {
-        if (impact && collision.relativeVelocity.sqrMagnitude >= 4f) impact.Play();
+        if (impact && collision.relativeVelocity.sqrMagnitude >= 4f) impact.Play(); // сравниваем квадраты скоростей
     }
 }

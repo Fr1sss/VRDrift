@@ -33,6 +33,7 @@ public sealed class MotionFeedback : MonoBehaviour
         impact = Vector3.ClampMagnitude(impact + impulse, 4f);
     }
 
+    // получаем данные управления, движения кузова и заноса
     private void Awake()
     {
         car = GetComponent<CarController>();
@@ -40,6 +41,7 @@ public sealed class MotionFeedback : MonoBehaviour
         driftDetector = GetComponent<DriftDetector>();
     }
 
+    // запускаем передачу телеметрии из нейтрального положения
     private void OnEnable()
     {
         ResetMotion();
@@ -49,6 +51,7 @@ public sealed class MotionFeedback : MonoBehaviour
 #endif
     }
 
+    // сбрасываем отклик и останавливаем передачу
     private void OnDisable()
     {
 #if UNITY_EDITOR
@@ -61,11 +64,13 @@ public sealed class MotionFeedback : MonoBehaviour
     // фокус окна не требуется: на стенде оператор работает в X-DOF и Link
     private bool CanSend => car.InputReady && Time.timeScale > 0f && !applicationPaused;
 
+    // проверяем паузу даже тогда, когда физика остановлена
     private void Update()
     {
         if (!CanSend) ResetMotion();
     }
 
+    // на каждом шаге физики готовим отклик платформы и жилета
     private void FixedUpdate()
     {
         if (!CanSend)
@@ -76,7 +81,7 @@ public sealed class MotionFeedback : MonoBehaviour
 
         // берём локальные ускорения и скорость поворота кузова
         float dt = Time.fixedDeltaTime;
-        float blend = 1f - Mathf.Exp(-dt / smoothing);
+        float blend = 1f - Mathf.Exp(-dt / smoothing); // учитываем длительность шага при сглаживании
         Vector3 velocity = body.linearVelocity;
         Vector3 localAcceleration = transform.InverseTransformDirection((velocity - lastVelocity) / dt);
         lastVelocity = velocity;
@@ -92,6 +97,7 @@ public sealed class MotionFeedback : MonoBehaviour
         if (touchingKerb && !onKerb) BhapticsLibrary.Play(BhapticsEvent.CURB);
         onKerb = touchingKerb;
         accelerating = gas; braking = brake; drifting = drift > 0f; driftLimit = drift >= 35f;
+        // вычисляем боковую скорость и скорость разворота относительно машины
         Vector3 localSpeed = transform.InverseTransformDirection(velocity);
         float yawRate = transform.InverseTransformDirection(body.angularVelocity).y * Mathf.Rad2Deg;
         Vector3 angles = transform.eulerAngles;
@@ -102,6 +108,7 @@ public sealed class MotionFeedback : MonoBehaviour
         float slide = car.AreWheelsGrounded ? Mathf.InverseLerp(1f, 5f, Mathf.Abs(localSpeed.x)) : 0f;
         roll += tactileGain * slide * Mathf.Sin(Time.fixedTime * 2f * Mathf.PI * 9f);
         float heave = Mathf.Clamp(acceleration.y + tactileGain * impact.y, -20f, 20f);
+        // ограничиваем наклоны и сглаживаем поворот платформы
         float step = 70f * dt;
         pose.x = Mathf.MoveTowards(pose.x, Mathf.Clamp(pitch * intensity, -13f, 13f), step);
         pose.y = Mathf.Lerp(pose.y, Mathf.Clamp(yawRate * intensity, -16f, 16f), blend);
@@ -113,7 +120,7 @@ public sealed class MotionFeedback : MonoBehaviour
         roll = Mathf.Clamp(pose.z + hit.x * impactRoll, -13f, 13f);
         float sway = Mathf.Clamp(acceleration.x * intensity + hit.x * impactRoll / 9.81f, -20f, 20f);
         sender.Data.Set(pitch, roll, pose.y, acceleration.z * intensity, sway, heave * intensity);
-        impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt);
+        impact = Vector3.MoveTowards(impact, Vector3.zero, 16f * dt); // постепенно гасим толчок
     }
 
     // при паузе и потере управления отправляем нейтраль
@@ -125,6 +132,7 @@ public sealed class MotionFeedback : MonoBehaviour
         sender.Data.Reset();
     }
 
+    // при приостановке приложения сразу сбрасываем движение
     private void OnApplicationPause(bool paused)
     {
         applicationPaused = paused;

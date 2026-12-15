@@ -18,9 +18,10 @@ public sealed class RaceMenu : MonoBehaviour
         music.onValueChanged.Invoke(music.value);
         car = FindFirstObjectByType<CarController>();
         score = car.GetComponent<DriftScore>();
-        Time.timeScale = 0f;
+        Time.timeScale = 0f; // до старта физика на паузе
     }
 
+    // применяем громкость эффектов и запоминаем оба уровня громкости
     public void ApplyVolume()
     {
         AudioListener.volume = effects.value;
@@ -34,9 +35,10 @@ public sealed class RaceMenu : MonoBehaviour
         OpenFinishMenu();
     }
 
+    // останавливаем подсчёт очков и возвращаем выбор на кнопку старта
     private void OpenFinishMenu()
     {
-        car.Coasting = true;
+        car.Coasting = true; // машина продолжает катиться по инерции
         score.enabled = false;
         GetComponent<MozaMenuInput>().RacePanel.SetActive(false);
         var start = GetComponent<EventSystem>().firstSelectedGameObject;
@@ -63,16 +65,18 @@ public sealed class RaceMenu : MonoBehaviour
     {
         Time.timeScale = 1f;
         BhapticsLibrary.Play(BhapticsEvent.ENGINESTART);
-        if (!car || !car.Coasting) return;
+        if (!car || !car.Coasting) return; // при первом старте сброс не нужен
         car.RestartRace();
         score.RestartRace();
     }
+    // сохраняем настройки и возвращаем общую громкость
     private void OnDestroy()
     {
         PlayerPrefs.Save();
         AudioListener.volume = 1f;
     }
 
+    // в редакторе останавливаем игру, в сборке закрываем приложение
     public void Quit()
     {
 #if UNITY_EDITOR

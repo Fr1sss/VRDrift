@@ -9,6 +9,7 @@ public class BackgroundMusic : MonoBehaviour
     private AudioSource source;
     private int currentTrack;
 
+    // отделяем громкость музыки от общей громкости эффектов
     private void Start()
     {
         source = GetComponent<AudioSource>();
@@ -22,6 +23,6 @@ public class BackgroundMusic : MonoBehaviour
 
         source.clip = tracks[currentTrack];
         source.Play();
-        currentTrack = (currentTrack + 1) % tracks.Length;
+        currentTrack = (currentTrack + 1) % tracks.Length; // после последнего трека возвращаемся к первому
     }
 }
