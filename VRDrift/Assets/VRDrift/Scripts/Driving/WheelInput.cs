@@ -42,9 +42,9 @@ public sealed class WheelInput
 
         for (int i = 0; i < bound.Length; i++) // загружаем сохранённые назначения руля, газа и тормоза
         {
-            bound[i] = InputSystem.FindControl(PlayerPrefs.GetString(BindingKey + i)) as AxisControl;
+            bound[i] = InputSystem.FindControl(PlayerPrefs.GetString(BindingKey + i)) as AxisControl; //ищем ось как ввод
             ranges[i] = new Vector2(PlayerPrefs.GetFloat(BindingKey + i + ".rest"),
-                PlayerPrefs.GetFloat(BindingKey + i + ".pressed"));
+                PlayerPrefs.GetFloat(BindingKey + i + ".pressed"));                    //сохр. 2 значения оси
         }
     }
 
